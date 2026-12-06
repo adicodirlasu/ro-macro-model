@@ -18,6 +18,9 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
   line-height: 1.5;
 }
+body.lang-ro .en { display: none !important; }
+body.lang-en .ro { display: none !important; }
+
 nav.topbar {
   position: sticky; top: 0; z-index: 100;
   background: rgba(11, 31, 51, 0.97); backdrop-filter: blur(8px);
@@ -26,16 +29,16 @@ nav.topbar {
 }
 .topbar-inner {
   max-width: 1380px; margin: 0 auto;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 58px; flex-wrap: wrap;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; flex-wrap: wrap;
 }
 .brand {
   color: #FFFFFF; font-weight: 800; font-size: 16px; text-decoration: none; letter-spacing: -0.2px;
   display: flex; align-items: center; gap: 8px;
 }
-.brand span {
+.brand span.tag {
   background: var(--gold); color: var(--navy); font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 800;
 }
-.nav-links { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+.nav-links { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
 .nav-links a {
   color: #CBD5E1; text-decoration: none; font-size: 13px; font-weight: 600; transition: color 0.15s;
 }
@@ -44,6 +47,16 @@ nav.topbar {
   background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.28);
   color: #FFFFFF; padding: 6px 12px; border-radius: 6px;
 }
+.lang-switch {
+  display: inline-flex; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.26);
+  border-radius: 999px; padding: 2px; gap: 2px;
+}
+.lang-btn {
+  background: transparent; color: #CBD5E1; border: none; border-radius: 999px;
+  padding: 4px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; transition: all 0.15s;
+}
+.lang-btn.active { background: var(--gold); color: var(--navy); }
+
 .hero {
   background: linear-gradient(145deg, #09192B 0%, #0F2942 55%, #184A73 100%);
   color: #FFFFFF; padding: 48px 24px 44px; border-bottom: 1px solid #1E3A5F;
@@ -57,7 +70,7 @@ nav.topbar {
 .hbadge.ok { background: rgba(46,125,50,0.30); border-color: #66BB6A; }
 .hbadge.gold { border-color: var(--gold); color: #FDE68A; }
 .hero h1 { margin: 0 0 12px; font-size: clamp(26px, 3.2vw, 38px); line-height: 1.18; font-weight: 800; }
-.hero p.lead { margin: 0 0 22px; max-width: 900px; font-size: 15.5px; color: #CBD5E1; }
+.hero p.lead { margin: 0 0 22px; max-width: 920px; font-size: 15.5px; color: #CBD5E1; }
 .cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 28px; }
 .cta {
   display: inline-block; padding: 11px 18px; border-radius: 8px; font-size: 13.5px; font-weight: 700;

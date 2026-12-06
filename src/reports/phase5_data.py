@@ -39,6 +39,12 @@ SCENARIO_SHORT = {
     "adverse_fx_rates": "Stres Advers",
 }
 
+SCENARIO_SHORT_EN = {
+    "baseline": "Baseline",
+    "edp_adjustment": "EDP Consolidation",
+    "adverse_fx_rates": "Adverse Stress",
+}
+
 SCENARIO_COLORS = {
     "baseline": "#1E5B88",
     "edp_adjustment": "#2E7D32",
@@ -51,6 +57,14 @@ IRF_LABELS = {
     "fx_depreciation_plus_5pct": "Șoc Depreciere EUR/RON (+5% UIP)",
     "ea20_recession_minus_1pp": "Recesiune Zona Euro (-1 pp Output Gap UE)",
     "energy_vat_supply_shock": "Șoc Ofertă Energie / TVA (+2 pp inflație)",
+}
+
+IRF_LABELS_EN = {
+    "monetary_plus_100bps": "Monetary Policy Shock (+100 bps NBR)",
+    "fiscal_consolidation_minus_1pp": "Fiscal Consolidation (-1 pp GDP impulse)",
+    "fx_depreciation_plus_5pct": "EUR/RON Depreciation Shock (+5% UIP)",
+    "ea20_recession_minus_1pp": "Euro Area Recession (-1 pp EA20 Output Gap)",
+    "energy_vat_supply_shock": "Energy / VAT Supply Shock (+2 pp inflation)",
 }
 
 FIGURE_FILES = {

@@ -3,22 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RO-FPP/QPM — Model Macroeconomic Integrat pentru România</title>
+  <title>RO-FPP/QPM — Model Macroeconomic Integrat pentru România | Romania Macroeconomic Model</title>
   <link rel="stylesheet" href="assets/style.css" />
   <script src="assets/plotly.min.js"></script>
   <script src="assets/charts_data.js"></script>
 </head>
-<body>
+<body class="lang-ro">
   <nav class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#top">RO-FPP / QPM <span>ROMÂNIA</span></a>
+      <a class="brand" href="#top">RO-FPP / QPM <span class="tag"><span class="ro">ROMÂNIA</span><span class="en">ROMANIA</span></span></a>
       <div class="nav-links">
-        <a href="#top">Sumar</a>
-        <a href="#dashboard">Dashboard Interactiv</a>
-        <a href="#simulator">Simulator Politici</a>
-        <a href="#metodologie">Metodologie &amp; Estimări</a>
-        <a href="#descarcari">Research Paper &amp; Descărcări</a>
+        <a href="#top"><span class="ro">Sumar</span><span class="en">Summary</span></a>
+        <a href="#dashboard"><span class="ro">Dashboard Interactiv</span><span class="en">Interactive Dashboard</span></a>
+        <a href="#simulator"><span class="ro">Simulator Politici</span><span class="en">Policy Simulator</span></a>
+        <a href="#metodologie"><span class="ro">Metodologie &amp; Estimări</span><span class="en">Methodology &amp; Estimates</span></a>
+        <a href="#descarcari"><span class="ro">Research Paper &amp; Descărcări</span><span class="en">Research Paper &amp; Downloads</span></a>
         <a class="gh-btn" href="https://github.com/adicodirlasu/ro-macro-model" target="_blank" rel="noopener">GitHub Repo</a>
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button type="button" class="lang-btn active" id="btnLangRo">RO</button>
+          <button type="button" class="lang-btn" id="btnLangEn">EN</button>
+        </div>
       </div>
     </div>
   </nav>
@@ -26,39 +30,39 @@
   <header class="hero" id="top">
     <div class="hero-inner">
       <div class="hero-badges">
-        <span class="hbadge ok">Zero-Checks: 126 / 126 PASS (max 9.31e-10)</span>
-        <span class="hbadge gold">FMI FPP + SRDSF ↔ BNR QPM (IRCC T-2)</span>
-        <span class="hbadge">Date Live: Eurostat (15 seturi) &amp; BCE SDMX (5 serii)</span>
+        <span class="hbadge ok"><span class="ro">Zero-Checks: 126 / 126 PASS (max 9.31e-10)</span><span class="en">Zero-Checks: 126 / 126 PASS (max 9.31e-10)</span></span>
+        <span class="hbadge gold"><span class="ro">FMI FPP + SRDSF ↔ BNR QPM (IRCC T-2)</span><span class="en">IMF FPP + SRDSF ↔ NBR QPM (IRCC T-2)</span></span>
+        <span class="hbadge"><span class="ro">Date Live: Eurostat (15 seturi) &amp; BCE SDMX (5 serii)</span><span class="en">Live Data: Eurostat (15 datasets) &amp; ECB SDMX (5 series)</span></span>
       </div>
-      <h1>Model Macroeconomic Integrat pentru România (RO-FPP / QPM)</h1>
+      <h1><span class="ro">Model Macroeconomic Integrat pentru România (RO-FPP / QPM)</span><span class="en">Integrated Macroeconomic Model for Romania (RO-FPP / QPM)</span></h1>
       <p class="lead">
-        Platformă de programare financiară, prognoză trimestrială a politicii monetare și analiză stocastică a sustenabilității datoriei publice (2026–2031), estimată econometric pe datele oficiale ale României (2005–2026).
+        <span class="ro">Platformă de programare financiară, prognoză trimestrială a politicii monetare și analiză stocastică a sustenabilității datoriei publice (2026–2031), estimată econometric pe datele oficiale ale României (2005–2026).</span><span class="en">Bidirectional macroeconomic modeling platform combining IMF Financial Programming (FPP + SRDSF Monte Carlo) with a quarterly Rational Expectations QPM for monetary policy, inflation, and sovereign debt sustainability in Romania (2026–2031).</span>
       </p>
       <div class="cta-row">
-        <a class="cta primary" href="#dashboard">Explorează Dashboard-ul Interactiv</a>
-        <a class="cta secondary" href="downloads/Research_Paper_Model_Macroeconomic_Romania_RO_FPP_QPM.pdf" target="_blank">Descarcă Research Paper (PDF)</a>
-        <a class="cta outline" href="https://github.com/adicodirlasu/ro-macro-model" target="_blank" rel="noopener">Cod Sursă GitHub (adicodirlasu)</a>
+        <a class="cta primary" href="#dashboard"><span class="ro">Explorează Dashboard-ul Interactiv</span><span class="en">Explore Interactive Dashboard</span></a>
+        <a class="cta secondary" href="downloads/Research_Paper_Model_Macroeconomic_Romania_RO_FPP_QPM.pdf" target="_blank"><span class="ro">Descarcă Research Paper (PDF)</span><span class="en">Download Research Paper (PDF)</span></a>
+        <a class="cta outline" href="https://github.com/adicodirlasu/ro-macro-model" target="_blank" rel="noopener"><span class="ro">Cod Sursă GitHub (adicodirlasu)</span><span class="en">GitHub Source Code (adicodirlasu)</span></a>
       </div>
       <div class="kpi-hero-grid">
         <div class="kpi-hero-card">
-          <div class="lbl">Ancoră Istorică 2025 (Realizat)</div>
-          <div class="val">PIB +0.76% | Def. -7.76%</div>
-          <div class="sub">PIB nominal 1929.9 mld. RON | IAPC 6.77% | Datorie 58.94% (52.9% FX)</div>
+          <div class="lbl"><span class="ro">Ancoră Istorică 2025 (Realizat)</span><span class="en">Historical 2025 Anchor (Actual)</span></div>
+          <div class="val"><span class="ro">PIB +0.76% | Def. -7.76%</span><span class="en">GDP +0.76% | Bal. -7.76%</span></div>
+          <div class="sub"><span class="ro">PIB nominal 1929.9 mld. RON | IAPC 6.77% | Datorie 58.94% (52.9% FX)</span><span class="en">Nominal GDP 1929.9 bn RON | HICP 6.77% | Debt 58.94% (52.9% FX)</span></div>
         </div>
         <div class="kpi-hero-card" style="border-top-color:#C62828;">
-          <div class="lbl">Scenariul Baseline 2030 / 2031</div>
-          <div class="val">Datorie 74.68% | Def. -6.90%</div>
-          <div class="sub">Fără ajustare nouă: Inflație 2030 6.60% | Spread 497 bps | EUR/RON 5.94</div>
+          <div class="lbl"><span class="ro">Scenariul Baseline 2030 / 2031</span><span class="en">Baseline Scenario 2030 / 2031</span></div>
+          <div class="val"><span class="ro">Datorie 74.68% | Def. -6.90%</span><span class="en">Debt 74.68% | Bal. -6.90%</span></div>
+          <div class="sub"><span class="ro">Fără ajustare nouă: Inflație 2030 6.60% | Spread 497 bps | EUR/RON 5.94</span><span class="en">No new measures: 2030 HICP 6.60% | Spread 497 bps | EUR/RON 5.94</span></div>
         </div>
         <div class="kpi-hero-card" style="border-top-color:#66BB6A;">
-          <div class="lbl">Consolidare EDP 2030 / 2031</div>
-          <div class="val">Def. -1.32% | Datorie 58.45%</div>
-          <div class="sub">Inflație 2030 2.25% (în banda BNR) | Spread 269 bps (-228 bps vs. Baseline)</div>
+          <div class="lbl"><span class="ro">Consolidare EDP 2030 / 2031</span><span class="en">EDP Consolidation 2030 / 2031</span></div>
+          <div class="val"><span class="ro">Def. -1.32% | Datorie 58.45%</span><span class="en">Bal. -1.32% | Debt 58.45%</span></div>
+          <div class="sub"><span class="ro">Inflație 2030 2.25% (în banda BNR) | Spread 269 bps (-228 bps vs. Baseline)</span><span class="en">2030 HICP 2.25% (within NBR band) | Spread 269 bps (-228 bps vs. Baseline)</span></div>
         </div>
         <div class="kpi-hero-card" style="border-top-color:#38BDF8;">
-          <div class="lbl">Risc Suveran SRDSF (1.000 MC)</div>
-          <div class="val">P(Stabilizare) 70.3%</div>
-          <div class="sub">În 2031 EDP mediană 57.84% PIB (vs. 75.51% și doar 38,1% stab. în Baseline)</div>
+          <div class="lbl"><span class="ro">Risc Suveran SRDSF (1.000 MC)</span><span class="en">SRDSF Sovereign Risk (1,000 MC)</span></div>
+          <div class="val"><span class="ro">P(Stabilizare) 70.3%</span><span class="en">P(Stabilizing) 70.3%</span></div>
+          <div class="sub"><span class="ro">În 2031 EDP mediană 57.84% PIB (vs. 75.51% și doar 38,1% stab. în Baseline)</span><span class="en">2031 EDP median 57.84% GDP (vs. 75.51% and only 38.1% stab. in Baseline)</span></div>
         </div>
       </div>
     </div>
@@ -66,15 +70,15 @@
 
   <main class="container">
     <section class="sec" id="dashboard">
-      <h2 class="sec-title">1. Dashboard Interactiv — Rezultatele Modelului Cuplat (2026–2031)</h2>
-      <p class="sec-sub">Vizualizare interactivă completă a proiecțiilor Baseline, Consolidare EDP și Stres Advers, Fan Chart-urilor Monte Carlo, filtrului MVF/Cobb–Douglas și validării empirice.</p>
+      <h2 class="sec-title"><span class="ro">1. Dashboard Interactiv — Rezultatele Modelului Cuplat (2026–2031)</span><span class="en">1. Interactive Dashboard — Coupled Model Results (2026–2031)</span></h2>
+      <p class="sec-sub"><span class="ro">Vizualizare interactivă completă a proiecțiilor Baseline, Consolidare EDP și Stres Advers, Fan Chart-urilor Monte Carlo, filtrului MVF/Cobb–Douglas și validării empirice.</span><span class="en">Interactive visualization of Baseline, EDP Consolidation, and Adverse Stress scenarios, Monte Carlo Fan Charts, MVF/Cobb–Douglas potential GDP, and empirical validation.</span></p>
 
       <div class="tab-bar" id="dashTabs">
-        <button class="tab-btn active" data-tab="t-scen">Scenarii 2026–2031</button>
-        <button class="tab-btn" data-tab="t-srdsf">SRDSF Fan Charts</button>
-        <button class="tab-btn" data-tab="t-qpm">QPM &amp; PIB Potențial</button>
-        <button class="tab-btn" data-tab="t-irf">IRF &amp; Decompunere</button>
-        <button class="tab-btn" data-tab="t-val">Backtest &amp; 4 Sectoare</button>
+        <button class="tab-btn active" data-tab="t-scen"><span class="ro">Scenarii 2026–2031</span><span class="en">Scenarios 2026–2031</span></button>
+        <button class="tab-btn" data-tab="t-srdsf"><span class="ro">SRDSF Fan Charts</span><span class="en">SRDSF Fan Charts</span></button>
+        <button class="tab-btn" data-tab="t-qpm"><span class="ro">QPM &amp; PIB Potențial</span><span class="en">QPM &amp; Potential GDP</span></button>
+        <button class="tab-btn" data-tab="t-irf"><span class="ro">IRF &amp; Decompunere</span><span class="en">IRFs &amp; Shock Decomp.</span></button>
+        <button class="tab-btn" data-tab="t-val"><span class="ro">Backtest &amp; 4 Sectoare</span><span class="en">Backtest &amp; 4 Sectors</span></button>
       </div>
 
       <div id="t-scen" class="tab-pane active">
@@ -82,35 +86,35 @@
         <div class="panel"><div id="fig_fiscal_debt"></div></div>
         <div class="panel"><div id="fig_ext_rates"></div></div>
         <div class="panel">
-          <h3>Tablou Comparativ Anual (2026–2031)</h3>
+          <h3><span class="ro">Tablou Comparativ Anual (2026–2031)</span><span class="en">Annual Scenario Comparison Table (2026–2031)</span></h3>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Scenariu</th><th>An</th><th>PIB Real</th><th>Inflație IAPC</th>
-                  <th>Venituri</th><th>Cheltuieli</th><th>Sold SEC 2010</th><th>Datorie</th>
-                  <th>Cont Curent</th><th>FMI ARA</th><th>ROBOR 3M</th><th>ROMGB 10Y</th>
+                  <th><span class="ro">Scenariu</span><span class="en">Scenario</span></th><th><span class="ro">An</span><span class="en">Year</span></th><th><span class="ro">PIB Real</span><span class="en">Real GDP</span></th><th><span class="ro">Inflație IAPC</span><span class="en">HICP Infl.</span></th>
+                  <th><span class="ro">Venituri</span><span class="en">Revenue</span></th><th><span class="ro">Cheltuieli</span><span class="en">Expend.</span></th><th><span class="ro">Sold SEC 2010</span><span class="en">ESA Balance</span></th><th><span class="ro">Datorie</span><span class="en">Debt</span></th>
+                  <th><span class="ro">Cont Curent</span><span class="en">Curr. Acc.</span></th><th><span class="ro">FMI ARA</span><span class="en">IMF ARA</span></th><th>ROBOR 3M</th><th>ROMGB 10Y</th>
                   <th>Spread (bps)</th><th>EUR/RON</th>
                 </tr>
               </thead>
-              <tbody><tr><td><b>Baseline</b></td><td>2026</td><td>0.77%</td><td>8.88%</td><td>36.41%</td><td>42.85%</td><td>-6.45%</td><td>62.12%</td><td>-6.43%</td><td>211.7%</td><td>7.79%</td><td>6.61%</td><td>416</td><td>5.367</td></tr>
-<tr><td><b>Baseline</b></td><td>2027</td><td>2.93%</td><td>5.30%</td><td>36.41%</td><td>42.88%</td><td>-6.47%</td><td>64.10%</td><td>-6.60%</td><td>207.0%</td><td>7.54%</td><td>6.87%</td><td>432</td><td>5.397</td></tr>
-<tr><td><b>Baseline</b></td><td>2028</td><td>2.92%</td><td>4.44%</td><td>36.27%</td><td>42.51%</td><td>-6.24%</td><td>66.93%</td><td>-6.43%</td><td>198.2%</td><td>8.52%</td><td>7.02%</td><td>442</td><td>5.484</td></tr>
-<tr><td><b>Baseline</b></td><td>2029</td><td>2.78%</td><td>5.70%</td><td>36.16%</td><td>42.65%</td><td>-6.49%</td><td>69.74%</td><td>-6.54%</td><td>189.6%</td><td>10.21%</td><td>7.34%</td><td>469</td><td>5.689</td></tr>
-<tr><td><b>Baseline</b></td><td>2030</td><td>2.51%</td><td>6.60%</td><td>36.04%</td><td>42.94%</td><td>-6.90%</td><td>72.34%</td><td>-6.63%</td><td>181.8%</td><td>9.95%</td><td>7.67%</td><td>497</td><td>5.940</td></tr>
-<tr><td><b>Baseline</b></td><td>2031</td><td>2.32%</td><td>5.12%</td><td>35.91%</td><td>43.32%</td><td>-7.41%</td><td>74.68%</td><td>-6.69%</td><td>173.8%</td><td>6.61%</td><td>7.96%</td><td>526</td><td>6.032</td></tr>
-<tr><td><b>Consolidare EDP</b></td><td>2026</td><td>0.96%</td><td>9.18%</td><td>36.42%</td><td>42.83%</td><td>-6.41%</td><td>62.42%</td><td>-6.50%</td><td>211.2%</td><td>7.77%</td><td>6.63%</td><td>418</td><td>5.452</td></tr>
-<tr><td><b>Consolidare EDP</b></td><td>2027</td><td>2.01%</td><td>5.10%</td><td>36.93%</td><td>41.99%</td><td>-5.06%</td><td>63.53%</td><td>-6.04%</td><td>207.8%</td><td>5.85%</td><td>6.15%</td><td>360</td><td>5.495</td></tr>
-<tr><td><b>Consolidare EDP</b></td><td>2028</td><td>2.83%</td><td>2.56%</td><td>37.33%</td><td>40.91%</td><td>-3.58%</td><td>64.47%</td><td>-5.76%</td><td>197.1%</td><td>4.30%</td><td>5.70%</td><td>310</td><td>5.545</td></tr>
-<tr><td><b>Consolidare EDP</b></td><td>2029</td><td>3.25%</td><td>2.26%</td><td>37.75%</td><td>40.10%</td><td>-2.35%</td><td>63.63%</td><td>-5.86%</td><td>180.5%</td><td>3.82%</td><td>5.47%</td><td>282</td><td>5.580</td></tr>
-<tr><td><b>Consolidare EDP</b></td><td>2030</td><td>2.88%</td><td>2.25%</td><td>38.10%</td><td>39.42%</td><td>-1.32%</td><td>61.52%</td><td>-5.93%</td><td>159.3%</td><td>3.70%</td><td>5.39%</td><td>269</td><td>5.511</td></tr>
-<tr><td><b>Consolidare EDP</b></td><td>2031</td><td>3.42%</td><td>2.35%</td><td>38.27%</td><td>38.87%</td><td>-0.59%</td><td>58.45%</td><td>-6.28%</td><td>129.8%</td><td>4.09%</td><td>5.34%</td><td>264</td><td>5.410</td></tr>
-<tr><td><b>Stres Advers</b></td><td>2026</td><td>3.47%</td><td>15.00%</td><td>36.59%</td><td>42.37%</td><td>-5.79%</td><td>65.54%</td><td>-7.41%</td><td>203.3%</td><td>18.37%</td><td>6.82%</td><td>437</td><td>6.488</td></tr>
-<tr><td><b>Stres Advers</b></td><td>2027</td><td>-0.91%</td><td>15.00%</td><td>36.15%</td><td>42.34%</td><td>-6.19%</td><td>61.14%</td><td>-6.15%</td><td>182.7%</td><td>16.02%</td><td>8.04%</td><td>549</td><td>6.755</td></tr>
-<tr><td><b>Stres Advers</b></td><td>2028</td><td>-0.03%</td><td>6.12%</td><td>35.83%</td><td>42.68%</td><td>-6.85%</td><td>66.44%</td><td>-5.63%</td><td>175.3%</td><td>10.39%</td><td>8.22%</td><td>562</td><td>6.584</td></tr>
-<tr><td><b>Stres Advers</b></td><td>2029</td><td>4.82%</td><td>5.09%</td><td>35.88%</td><td>42.86%</td><td>-6.98%</td><td>70.36%</td><td>-6.78%</td><td>160.0%</td><td>10.96%</td><td>8.34%</td><td>569</td><td>7.145</td></tr>
-<tr><td><b>Stres Advers</b></td><td>2030</td><td>3.83%</td><td>7.29%</td><td>35.86%</td><td>43.00%</td><td>-7.14%</td><td>71.72%</td><td>-7.37%</td><td>143.7%</td><td>11.04%</td><td>8.30%</td><td>560</td><td>7.514</td></tr>
-<tr><td><b>Stres Advers</b></td><td>2031</td><td>2.15%</td><td>5.81%</td><td>35.71%</td><td>43.35%</td><td>-7.64%</td><td>73.33%</td><td>-7.35%</td><td>130.4%</td><td>7.13%</td><td>8.33%</td><td>563</td><td>7.504</td></tr></tbody>
+              <tbody><tr><td><b><span class='ro'>Baseline</span><span class='en'>Baseline</span></b></td><td>2026</td><td>0.77%</td><td>8.88%</td><td>36.41%</td><td>42.85%</td><td>-6.45%</td><td>62.12%</td><td>-6.43%</td><td>211.7%</td><td>7.79%</td><td>6.61%</td><td>416</td><td>5.367</td></tr>
+<tr><td><b><span class='ro'>Baseline</span><span class='en'>Baseline</span></b></td><td>2027</td><td>2.93%</td><td>5.30%</td><td>36.41%</td><td>42.88%</td><td>-6.47%</td><td>64.10%</td><td>-6.60%</td><td>207.0%</td><td>7.54%</td><td>6.87%</td><td>432</td><td>5.397</td></tr>
+<tr><td><b><span class='ro'>Baseline</span><span class='en'>Baseline</span></b></td><td>2028</td><td>2.92%</td><td>4.44%</td><td>36.27%</td><td>42.51%</td><td>-6.24%</td><td>66.93%</td><td>-6.43%</td><td>198.2%</td><td>8.52%</td><td>7.02%</td><td>442</td><td>5.484</td></tr>
+<tr><td><b><span class='ro'>Baseline</span><span class='en'>Baseline</span></b></td><td>2029</td><td>2.78%</td><td>5.70%</td><td>36.16%</td><td>42.65%</td><td>-6.49%</td><td>69.74%</td><td>-6.54%</td><td>189.6%</td><td>10.21%</td><td>7.34%</td><td>469</td><td>5.689</td></tr>
+<tr><td><b><span class='ro'>Baseline</span><span class='en'>Baseline</span></b></td><td>2030</td><td>2.51%</td><td>6.60%</td><td>36.04%</td><td>42.94%</td><td>-6.90%</td><td>72.34%</td><td>-6.63%</td><td>181.8%</td><td>9.95%</td><td>7.67%</td><td>497</td><td>5.940</td></tr>
+<tr><td><b><span class='ro'>Baseline</span><span class='en'>Baseline</span></b></td><td>2031</td><td>2.32%</td><td>5.12%</td><td>35.91%</td><td>43.32%</td><td>-7.41%</td><td>74.68%</td><td>-6.69%</td><td>173.8%</td><td>6.61%</td><td>7.96%</td><td>526</td><td>6.032</td></tr>
+<tr><td><b><span class='ro'>Consolidare EDP</span><span class='en'>EDP Consolidation</span></b></td><td>2026</td><td>0.96%</td><td>9.18%</td><td>36.42%</td><td>42.83%</td><td>-6.41%</td><td>62.42%</td><td>-6.50%</td><td>211.2%</td><td>7.77%</td><td>6.63%</td><td>418</td><td>5.452</td></tr>
+<tr><td><b><span class='ro'>Consolidare EDP</span><span class='en'>EDP Consolidation</span></b></td><td>2027</td><td>2.01%</td><td>5.10%</td><td>36.93%</td><td>41.99%</td><td>-5.06%</td><td>63.53%</td><td>-6.04%</td><td>207.8%</td><td>5.85%</td><td>6.15%</td><td>360</td><td>5.495</td></tr>
+<tr><td><b><span class='ro'>Consolidare EDP</span><span class='en'>EDP Consolidation</span></b></td><td>2028</td><td>2.83%</td><td>2.56%</td><td>37.33%</td><td>40.91%</td><td>-3.58%</td><td>64.47%</td><td>-5.76%</td><td>197.1%</td><td>4.30%</td><td>5.70%</td><td>310</td><td>5.545</td></tr>
+<tr><td><b><span class='ro'>Consolidare EDP</span><span class='en'>EDP Consolidation</span></b></td><td>2029</td><td>3.25%</td><td>2.26%</td><td>37.75%</td><td>40.10%</td><td>-2.35%</td><td>63.63%</td><td>-5.86%</td><td>180.5%</td><td>3.82%</td><td>5.47%</td><td>282</td><td>5.580</td></tr>
+<tr><td><b><span class='ro'>Consolidare EDP</span><span class='en'>EDP Consolidation</span></b></td><td>2030</td><td>2.88%</td><td>2.25%</td><td>38.10%</td><td>39.42%</td><td>-1.32%</td><td>61.52%</td><td>-5.93%</td><td>159.3%</td><td>3.70%</td><td>5.39%</td><td>269</td><td>5.511</td></tr>
+<tr><td><b><span class='ro'>Consolidare EDP</span><span class='en'>EDP Consolidation</span></b></td><td>2031</td><td>3.42%</td><td>2.35%</td><td>38.27%</td><td>38.87%</td><td>-0.59%</td><td>58.45%</td><td>-6.28%</td><td>129.8%</td><td>4.09%</td><td>5.34%</td><td>264</td><td>5.410</td></tr>
+<tr><td><b><span class='ro'>Stres Advers</span><span class='en'>Adverse Stress</span></b></td><td>2026</td><td>3.47%</td><td>15.00%</td><td>36.59%</td><td>42.37%</td><td>-5.79%</td><td>65.54%</td><td>-7.41%</td><td>203.3%</td><td>18.37%</td><td>6.82%</td><td>437</td><td>6.488</td></tr>
+<tr><td><b><span class='ro'>Stres Advers</span><span class='en'>Adverse Stress</span></b></td><td>2027</td><td>-0.91%</td><td>15.00%</td><td>36.15%</td><td>42.34%</td><td>-6.19%</td><td>61.14%</td><td>-6.15%</td><td>182.7%</td><td>16.02%</td><td>8.04%</td><td>549</td><td>6.755</td></tr>
+<tr><td><b><span class='ro'>Stres Advers</span><span class='en'>Adverse Stress</span></b></td><td>2028</td><td>-0.03%</td><td>6.12%</td><td>35.83%</td><td>42.68%</td><td>-6.85%</td><td>66.44%</td><td>-5.63%</td><td>175.3%</td><td>10.39%</td><td>8.22%</td><td>562</td><td>6.584</td></tr>
+<tr><td><b><span class='ro'>Stres Advers</span><span class='en'>Adverse Stress</span></b></td><td>2029</td><td>4.82%</td><td>5.09%</td><td>35.88%</td><td>42.86%</td><td>-6.98%</td><td>70.36%</td><td>-6.78%</td><td>160.0%</td><td>10.96%</td><td>8.34%</td><td>569</td><td>7.145</td></tr>
+<tr><td><b><span class='ro'>Stres Advers</span><span class='en'>Adverse Stress</span></b></td><td>2030</td><td>3.83%</td><td>7.29%</td><td>35.86%</td><td>43.00%</td><td>-7.14%</td><td>71.72%</td><td>-7.37%</td><td>143.7%</td><td>11.04%</td><td>8.30%</td><td>560</td><td>7.514</td></tr>
+<tr><td><b><span class='ro'>Stres Advers</span><span class='en'>Adverse Stress</span></b></td><td>2031</td><td>2.15%</td><td>5.81%</td><td>35.71%</td><td>43.35%</td><td>-7.64%</td><td>73.33%</td><td>-7.35%</td><td>130.4%</td><td>7.13%</td><td>8.33%</td><td>563</td><td>7.504</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -132,7 +136,7 @@
       <div id="t-irf" class="tab-pane">
         <div class="panel">
           <div class="controls">
-            <label for="irfSelect">Selectați șocul canonic QPM (orizont 16 trimestre):</label>
+            <label for="irfSelect"><span class="ro">Selectați șocul canonic QPM (orizont 16 trimestre):</span><span class="en">Select canonical QPM shock (16-quarter horizon):</span></label>
             <select id="irfSelect"><option value="monetary_plus_100bps">Șoc Politică Monetară (+100 bps BNR)</option>
 <option value="fiscal_consolidation_minus_1pp">Consolidare Fiscală (-1 pp PIB impuls)</option>
 <option value="fx_depreciation_plus_5pct">Șoc Depreciere EUR/RON (+5% UIP)</option>
@@ -154,7 +158,7 @@
         </div>
         <div class="panel">
           <div class="controls">
-            <label for="fppSelect">Scenariu 4 Sectoare FPP:</label>
+            <label for="fppSelect"><span class="ro">Scenariu 4 Sectoare FPP:</span><span class="en">4-Sector FPP Scenario:</span></label>
             <select id="fppSelect"><option value="baseline">Baseline</option>
 <option value="edp_adjustment">Consolidare EDP</option>
 <option value="adverse_fx_rates">Stres Advers</option></select>
@@ -162,30 +166,30 @@
           <div id="fig_fpp_box"></div>
         </div>
         <div class="panel">
-          <h3>Tabel Validare Backtesting Out-of-Sample RMSE (2017–2024)</h3>
+          <h3><span class="ro">Tabel Validare Backtesting Out-of-Sample RMSE (2017–2024)</span><span class="en">Out-of-Sample RMSE Backtesting Table (2017–2024)</span></h3>
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Eșantion</th><th>Variabilă</th><th>Orizont</th><th>Nr.</th><th>RMSE QPM</th><th>RMSE RW</th><th>RMSE AR(1)</th><th>Theil's U</th></tr>
+                <tr><th><span class="ro">Eșantion</span><span class="en">Sample</span></th><th><span class="ro">Variabilă</span><span class="en">Variable</span></th><th><span class="ro">Orizont</span><span class="en">Horizon</span></th><th>N</th><th>RMSE QPM</th><th>RMSE RW</th><th>RMSE AR(1)</th><th>Theil's U</th></tr>
               </thead>
-              <tbody><tr><td>Toate originile</td><td><code>y_hat</code></td><td>1T</td><td>32</td><td><b>1.941</b></td><td>2.127</td><td>1.974</td><td><b>0.913</b></td></tr>
-<tr><td>Toate originile</td><td><code>y_hat</code></td><td>4T</td><td>32</td><td><b>2.791</b></td><td>3.247</td><td>2.618</td><td><b>0.860</b></td></tr>
-<tr><td>Toate originile</td><td><code>y_hat</code></td><td>8T</td><td>32</td><td><b>2.423</b></td><td>3.807</td><td>2.685</td><td><b>0.636</b></td></tr>
-<tr><td>Toate originile</td><td><code>pi_4q</code></td><td>1T</td><td>32</td><td><b>1.225</b></td><td>1.330</td><td>1.365</td><td><b>0.921</b></td></tr>
-<tr><td>Toate originile</td><td><code>pi_4q</code></td><td>4T</td><td>32</td><td><b>6.098</b></td><td>4.028</td><td>3.941</td><td><b>1.514</b></td></tr>
-<tr><td>Toate originile</td><td><code>pi_4q</code></td><td>8T</td><td>32</td><td><b>8.454</b></td><td>5.661</td><td>5.219</td><td><b>1.493</b></td></tr>
-<tr><td>Toate originile</td><td><code>i_robor</code></td><td>1T</td><td>32</td><td><b>1.789</b></td><td>0.666</td><td>0.665</td><td><b>2.685</b></td></tr>
-<tr><td>Toate originile</td><td><code>i_robor</code></td><td>4T</td><td>32</td><td><b>4.960</b></td><td>1.992</td><td>1.846</td><td><b>2.490</b></td></tr>
-<tr><td>Toate originile</td><td><code>i_robor</code></td><td>8T</td><td>32</td><td><b>6.551</b></td><td>2.697</td><td>2.352</td><td><b>2.429</b></td></tr>
-<tr><td>Fără 2020 (Excl. COVID)</td><td><code>y_hat</code></td><td>1T</td><td>28</td><td><b>1.543</b></td><td>1.397</td><td>1.413</td><td><b>1.104</b></td></tr>
-<tr><td>Fără 2020 (Excl. COVID)</td><td><code>y_hat</code></td><td>4T</td><td>28</td><td><b>2.722</b></td><td>2.542</td><td>2.273</td><td><b>1.071</b></td></tr>
-<tr><td>Fără 2020 (Excl. COVID)</td><td><code>y_hat</code></td><td>8T</td><td>28</td><td><b>2.280</b></td><td>3.548</td><td>2.558</td><td><b>0.643</b></td></tr>
-<tr><td>Fără 2020 (Excl. COVID)</td><td><code>pi_4q</code></td><td>1T</td><td>28</td><td><b>1.294</b></td><td>1.398</td><td>1.438</td><td><b>0.925</b></td></tr>
-<tr><td>Fără 2020 (Excl. COVID)</td><td><code>pi_4q</code></td><td>4T</td><td>28</td><td><b>6.431</b></td><td>4.259</td><td>4.183</td><td><b>1.510</b></td></tr>
-<tr><td>Fără 2020 (Excl. COVID)</td><td><code>pi_4q</code></td><td>8T</td><td>28</td><td><b>8.864</b></td><td>6.009</td><td>5.561</td><td><b>1.475</b></td></tr>
-<tr><td>Fără 2020 (Excl. COVID)</td><td><code>i_robor</code></td><td>1T</td><td>28</td><td><b>1.804</b></td><td>0.699</td><td>0.695</td><td><b>2.580</b></td></tr>
-<tr><td>Fără 2020 (Excl. COVID)</td><td><code>i_robor</code></td><td>4T</td><td>28</td><td><b>5.131</b></td><td>2.106</td><td>1.943</td><td><b>2.436</b></td></tr>
-<tr><td>Fără 2020 (Excl. COVID)</td><td><code>i_robor</code></td><td>8T</td><td>28</td><td><b>6.736</b></td><td>2.860</td><td>2.486</td><td><b>2.355</b></td></tr></tbody>
+              <tbody><tr><td><span class='ro'>Toate originile</span><span class='en'>All forecast origins</span></td><td><code>y_hat</code></td><td><span class='ro'>1T</span><span class='en'>1Q</span></td><td>32</td><td><b>1.941</b></td><td>2.127</td><td>1.974</td><td><b>0.913</b></td></tr>
+<tr><td><span class='ro'>Toate originile</span><span class='en'>All forecast origins</span></td><td><code>y_hat</code></td><td><span class='ro'>4T</span><span class='en'>4Q</span></td><td>32</td><td><b>2.791</b></td><td>3.247</td><td>2.618</td><td><b>0.860</b></td></tr>
+<tr><td><span class='ro'>Toate originile</span><span class='en'>All forecast origins</span></td><td><code>y_hat</code></td><td><span class='ro'>8T</span><span class='en'>8Q</span></td><td>32</td><td><b>2.423</b></td><td>3.807</td><td>2.685</td><td><b>0.636</b></td></tr>
+<tr><td><span class='ro'>Toate originile</span><span class='en'>All forecast origins</span></td><td><code>pi_4q</code></td><td><span class='ro'>1T</span><span class='en'>1Q</span></td><td>32</td><td><b>1.225</b></td><td>1.330</td><td>1.365</td><td><b>0.921</b></td></tr>
+<tr><td><span class='ro'>Toate originile</span><span class='en'>All forecast origins</span></td><td><code>pi_4q</code></td><td><span class='ro'>4T</span><span class='en'>4Q</span></td><td>32</td><td><b>6.098</b></td><td>4.028</td><td>3.941</td><td><b>1.514</b></td></tr>
+<tr><td><span class='ro'>Toate originile</span><span class='en'>All forecast origins</span></td><td><code>pi_4q</code></td><td><span class='ro'>8T</span><span class='en'>8Q</span></td><td>32</td><td><b>8.454</b></td><td>5.661</td><td>5.219</td><td><b>1.493</b></td></tr>
+<tr><td><span class='ro'>Toate originile</span><span class='en'>All forecast origins</span></td><td><code>i_robor</code></td><td><span class='ro'>1T</span><span class='en'>1Q</span></td><td>32</td><td><b>1.789</b></td><td>0.666</td><td>0.665</td><td><b>2.685</b></td></tr>
+<tr><td><span class='ro'>Toate originile</span><span class='en'>All forecast origins</span></td><td><code>i_robor</code></td><td><span class='ro'>4T</span><span class='en'>4Q</span></td><td>32</td><td><b>4.960</b></td><td>1.992</td><td>1.846</td><td><b>2.490</b></td></tr>
+<tr><td><span class='ro'>Toate originile</span><span class='en'>All forecast origins</span></td><td><code>i_robor</code></td><td><span class='ro'>8T</span><span class='en'>8Q</span></td><td>32</td><td><b>6.551</b></td><td>2.697</td><td>2.352</td><td><b>2.429</b></td></tr>
+<tr><td><span class='ro'>Fără 2020 (Excl. COVID)</span><span class='en'>Excl. 2020 (No COVID)</span></td><td><code>y_hat</code></td><td><span class='ro'>1T</span><span class='en'>1Q</span></td><td>28</td><td><b>1.543</b></td><td>1.397</td><td>1.413</td><td><b>1.104</b></td></tr>
+<tr><td><span class='ro'>Fără 2020 (Excl. COVID)</span><span class='en'>Excl. 2020 (No COVID)</span></td><td><code>y_hat</code></td><td><span class='ro'>4T</span><span class='en'>4Q</span></td><td>28</td><td><b>2.722</b></td><td>2.542</td><td>2.273</td><td><b>1.071</b></td></tr>
+<tr><td><span class='ro'>Fără 2020 (Excl. COVID)</span><span class='en'>Excl. 2020 (No COVID)</span></td><td><code>y_hat</code></td><td><span class='ro'>8T</span><span class='en'>8Q</span></td><td>28</td><td><b>2.280</b></td><td>3.548</td><td>2.558</td><td><b>0.643</b></td></tr>
+<tr><td><span class='ro'>Fără 2020 (Excl. COVID)</span><span class='en'>Excl. 2020 (No COVID)</span></td><td><code>pi_4q</code></td><td><span class='ro'>1T</span><span class='en'>1Q</span></td><td>28</td><td><b>1.294</b></td><td>1.398</td><td>1.438</td><td><b>0.925</b></td></tr>
+<tr><td><span class='ro'>Fără 2020 (Excl. COVID)</span><span class='en'>Excl. 2020 (No COVID)</span></td><td><code>pi_4q</code></td><td><span class='ro'>4T</span><span class='en'>4Q</span></td><td>28</td><td><b>6.431</b></td><td>4.259</td><td>4.183</td><td><b>1.510</b></td></tr>
+<tr><td><span class='ro'>Fără 2020 (Excl. COVID)</span><span class='en'>Excl. 2020 (No COVID)</span></td><td><code>pi_4q</code></td><td><span class='ro'>8T</span><span class='en'>8Q</span></td><td>28</td><td><b>8.864</b></td><td>6.009</td><td>5.561</td><td><b>1.475</b></td></tr>
+<tr><td><span class='ro'>Fără 2020 (Excl. COVID)</span><span class='en'>Excl. 2020 (No COVID)</span></td><td><code>i_robor</code></td><td><span class='ro'>1T</span><span class='en'>1Q</span></td><td>28</td><td><b>1.804</b></td><td>0.699</td><td>0.695</td><td><b>2.580</b></td></tr>
+<tr><td><span class='ro'>Fără 2020 (Excl. COVID)</span><span class='en'>Excl. 2020 (No COVID)</span></td><td><code>i_robor</code></td><td><span class='ro'>4T</span><span class='en'>4Q</span></td><td>28</td><td><b>5.131</b></td><td>2.106</td><td>1.943</td><td><b>2.436</b></td></tr>
+<tr><td><span class='ro'>Fără 2020 (Excl. COVID)</span><span class='en'>Excl. 2020 (No COVID)</span></td><td><code>i_robor</code></td><td><span class='ro'>8T</span><span class='en'>8Q</span></td><td>28</td><td><b>6.736</b></td><td>2.860</td><td>2.486</td><td><b>2.355</b></td></tr></tbody>
             </table>
           </div>
         </div>
@@ -193,39 +197,39 @@
     </section>
 
     <section class="sec" id="simulator">
-      <h2 class="sec-title">2. Simulator Interactiv de Politici Macroeconomice</h2>
-      <p class="sec-sub">Ajustați efortul anual de consolidare fiscală (2027–2030), șocul de curs EUR/RON, dinamica Zonei Euro și prima de risc suveran pentru a explora instantaneu răspunsurile calibrate ale modelului.</p>
+      <h2 class="sec-title"><span class="ro">2. Simulator Interactiv de Politici Macroeconomice</span><span class="en">2. Interactive Macroeconomic Policy Simulator</span></h2>
+      <p class="sec-sub"><span class="ro">Ajustați efortul anual de consolidare fiscală (2027–2030), șocul de curs EUR/RON, dinamica Zonei Euro și prima de risc suveran pentru a explora instantaneu răspunsurile calibrate ale modelului.</span><span class="en">Adjust annual fiscal consolidation effort (2027–2030), EUR/RON FX shock, Euro Area growth shock, and sovereign risk premium to inspect real-time calibrated model paths.</span></p>
       <div class="sim-grid">
         <div class="panel">
-          <h3>Parametri de Simulare</h3>
+          <h3><span class="ro">Parametri de Simulare</span><span class="en">Simulation Parameters</span></h3>
           <div class="slider-group">
-            <div class="slider-head"><span>Consolidare fiscală anuală (pp PIB/an)</span><span id="valCons">0.00 pp/an</span></div>
+            <div class="slider-head"><span><span class="ro">Consolidare fiscală anuală (pp PIB/an)</span><span class="en">Annual fiscal consolidation (pp GDP/yr)</span></span><span id="valCons">0.00</span></div>
             <input type="range" id="slCons" min="-0.5" max="1.5" step="0.05" value="0.0" />
           </div>
           <div class="slider-group">
-            <div class="slider-head"><span>Șoc curs EUR/RON în 2027 (%)</span><span id="valFx">+0.0%</span></div>
+            <div class="slider-head"><span><span class="ro">Șoc curs EUR/RON în 2027 (%)</span><span class="en">2027 EUR/RON FX shock (%)</span></span><span id="valFx">+0.0%</span></div>
             <input type="range" id="slFx" min="-5.0" max="15.0" step="0.5" value="0.0" />
           </div>
           <div class="slider-group">
-            <div class="slider-head"><span>Șoc creștere Zona Euro (pp)</span><span id="valEa">+0.00 pp</span></div>
+            <div class="slider-head"><span><span class="ro">Șoc creștere Zona Euro (pp)</span><span class="en">Euro Area growth shock (pp)</span></span><span id="valEa">+0.00 pp</span></div>
             <input type="range" id="slEa" min="-2.0" max="1.5" step="0.1" value="0.0" />
           </div>
           <div class="slider-group">
-            <div class="slider-head"><span>Șoc primă de risc suveran (bps)</span><span id="valRisk">+0 bps</span></div>
+            <div class="slider-head"><span><span class="ro">Șoc primă de risc suveran (bps)</span><span class="en">Sovereign risk premium shock (bps)</span></span><span id="valRisk">+0 bps</span></div>
             <input type="range" id="slRisk" min="-100" max="250" step="10" value="0" />
           </div>
           <div>
-            <button class="btn" id="btnBase">Preset: Baseline</button>
-            <button class="btn green" id="btnEdp">Preset: EDP</button>
-            <button class="btn red" id="btnAdv">Preset: Advers</button>
+            <button class="btn" id="btnBase"><span class="ro">Preset: Baseline</span><span class="en">Preset: Baseline</span></button>
+            <button class="btn green" id="btnEdp"><span class="ro">Preset: EDP</span><span class="en">Preset: EDP</span></button>
+            <button class="btn red" id="btnAdv"><span class="ro">Preset: Advers</span><span class="en">Preset: Adverse</span></button>
           </div>
           <hr style="border:none;border-top:1px solid #DCE3EC;margin:14px 0;" />
           <div style="font-size:13px;">
-            <div><b>Rezultat Simulat (2030 / 2031):</b></div>
-            <div style="margin-top:6px;">Sold bugetar 2030: <b id="simDef30">-</b></div>
-            <div>Datorie publică 2031: <b id="simDebt31">-</b></div>
-            <div>Inflație IAPC 2030: <b id="simInf30">-</b></div>
-            <div>Creștere PIB 2030: <b id="simGdp30">-</b></div>
+            <div><b><span class="ro">Rezultat Simulat (2030 / 2031):</span><span class="en">Simulated Outcome (2030 / 2031):</span></b></div>
+            <div style="margin-top:6px;"><span class="ro">Sold bugetar 2030:</span><span class="en">2030 Fiscal Balance:</span> <b id="simDef30">-</b></div>
+            <div><span class="ro">Datorie publică 2031:</span><span class="en">2031 Public Debt:</span> <b id="simDebt31">-</b></div>
+            <div><span class="ro">Inflație IAPC 2030:</span><span class="en">2030 HICP Inflation:</span> <b id="simInf30">-</b></div>
+            <div><span class="ro">Creștere PIB 2030:</span><span class="en">2030 Real GDP Growth:</span> <b id="simGdp30">-</b></div>
           </div>
         </div>
         <div class="panel"><div id="fig_sim_main"></div></div>
@@ -233,118 +237,118 @@
     </section>
 
     <section class="sec" id="metodologie">
-      <h2 class="sec-title">3. Metodologie, Arhitectură și Rezultate Econometrice</h2>
-      <p class="sec-sub">Integrare bidirecțională între Programarea Financiară FMI (FPP pe 4 sectoare + SRDSF) și Modelul Trimestrial QPM cu anticipații raționale.</p>
+      <h2 class="sec-title"><span class="ro">3. Metodologie, Arhitectură și Rezultate Econometrice</span><span class="en">3. Methodology, Architecture &amp; Econometric Results</span></h2>
+      <p class="sec-sub"><span class="ro">Integrare bidirecțională între Programarea Financiară FMI (FPP pe 4 sectoare + SRDSF) și Modelul Trimestrial QPM cu anticipații raționale.</span><span class="en">Bidirectional integration between IMF Financial Programming (4-sector FPP + SRDSF) and a Rational Expectations quarterly QPM.</span></p>
       <div class="arch-grid">
         <div class="arch-card">
-          <h4>Stratul 1 — FMI FPP (4 Sectoare) &amp; SRDSF</h4>
+          <h4><span class="ro">Stratul 1 — FMI FPP (4 Sectoare) &amp; SRDSF</span><span class="en">Layer 1 — IMF FPP (4 Sectors) &amp; SRDSF</span></h4>
           <ul>
-            <li><b>Real:</b> Identitate PIB + ECM (Consum, FBCF, Exporturi, Importuri pe cerere ponderată DD<sub>w</sub>) + multiplicatori diferențiați (I<sub>g</sub>=0,95; C<sub>g</sub>=0,60; taxe=-0,50).</li>
-            <li><b>Fiscal SEC 2010:</b> Elasticități venituri, datorie dual-currency (52,86% FX), efect evaluare FX, GFN și primă de risc endogenă.</li>
-            <li><b>Extern &amp; Monetar:</b> Cont Curent, absorbție fonduri UE, metrica FMI ARA și bilanț M3 = NFA + DC<sub>gov</sub> + DC<sub>priv</sub> + OIN (<i>crowding-out</i>).</li>
+            <li><span class="ro"><b>Real:</b> Identitate PIB + ECM (Consum, FBCF, Exporturi, Importuri pe cerere ponderată DD<sub>w</sub>) + multiplicatori diferențiați (I<sub>g</sub>=0,95; C<sub>g</sub>=0,60; taxe=-0,50).</span><span class="en"><b>Real:</b> GDP expenditure identity + ECMs (Consumption, GFCF, Exports, Imports on DD<sub>w</sub>) + differentiated fiscal multipliers (I<sub>g</sub>=0.95; C<sub>g</sub>=0.60; tax=-0.50).</span></li>
+            <li><span class="ro"><b>Fiscal SEC 2010:</b> Elasticități venituri, datorie dual-currency (52,86% FX), efect evaluare FX, GFN și primă de risc endogenă.</span><span class="en"><b>Fiscal ESA 2010:</b> Revenue elasticities, dual-currency debt (52.86% FX), FX valuation term, GFN &amp; endogenous sovereign spread.</span></li>
+            <li><span class="ro"><b>Extern &amp; Monetar:</b> Cont Curent, absorbție fonduri UE, metrica FMI ARA și bilanț M3 = NFA + DC<sub>gov</sub> + DC<sub>priv</sub> + OIN (<i>crowding-out</i>).</span><span class="en"><b>External &amp; Monetary:</b> Current Account, EU grants absorption, IMF ARA adequacy, and M3 = NFA + DC<sub>gov</sub> + DC<sub>priv</sub> + OIN (crowding-out).</span></li>
           </ul>
         </div>
         <div class="arch-card gold">
-          <h4>Stratul 2 — QPM Trimestrial (BNR MAPM)</h4>
+          <h4><span class="ro">Stratul 2 — QPM Trimestrial (BNR MAPM)</span><span class="en">Layer 2 — Quarterly QPM (NBR MAPM)</span></h4>
           <ul>
-            <li><b>PIB Potențial &amp; NAWRU:</b> Estimare duală prin Filtru Multivariat Kalman (Okun + Phillips) și Funcție de Producție Cobb–Douglas (&alpha;=0,38).</li>
-            <li><b>Regulă Taylor &amp; IRCC (OUG 19/2019):</b> Țintă 2,5% &plusmn; 1 pp, flotare controlată și decalaj legal IRCC la <i>T-2</i> (0,85&middot;i<sub>t-2</sub> + 0,15&middot;i<sub>t-1</sub>).</li>
-            <li><b>Solver Exact Stacked-Time:</b> Sistem global <i>AX = b</i> rezolvat direct prin factorizare LU (reziduu ~10<sup>-15</sup>).</li>
+            <li><span class="ro"><b>PIB Potențial &amp; NAWRU:</b> Estimare duală prin Filtru Multivariat Kalman (Okun + Phillips) și Funcție de Producție Cobb–Douglas (&alpha;=0,38).</span><span class="en"><b>Potential GDP &amp; NAWRU:</b> Dual estimation via Multivariate Kalman Filter (Okun + Phillips) and Cobb–Douglas production function (&alpha;=0.38).</span></li>
+            <li><span class="ro"><b>Regulă Taylor &amp; IRCC (OUG 19/2019):</b> Țintă 2,5% &plusmn; 1 pp, flotare controlată și decalaj legal IRCC la <i>T-2</i> (0,85&middot;i<sub>t-2</sub> + 0,15&middot;i<sub>t-1</sub>).</span><span class="en"><b>Taylor Rule &amp; IRCC (GEO 19/2019):</b> 2.5% &plusmn; 1 pp target, managed float, and statutory 2-quarter IRCC lag (0.85&middot;i<sub>t-2</sub> + 0.15&middot;i<sub>t-1</sub>).</span></li>
+            <li><span class="ro"><b>Solver Exact Stacked-Time:</b> Sistem global <i>AX = b</i> rezolvat direct prin factorizare LU (reziduu ~10<sup>-15</sup>).</span><span class="en"><b>Exact Stacked-Time Solver:</b> Global <i>AX = b</i> linear RE system solved via LU factorization (~10<sup>-15</sup> residual).</span></li>
           </ul>
         </div>
         <div class="arch-card green">
-          <h4>Cuplare Bidirecțională &amp; Validare</h4>
+          <h4><span class="ro">Cuplare Bidirecțională &amp; Validare</span><span class="en">Bidirectional Coupling &amp; Validation</span></h4>
           <ul>
-            <li><b>Buclă închisă:</b> Convergență în 14–17 iterații (&lt;2&times;10<sup>-4</sup>) între FPP anual și QPM trimestrial agregat.</li>
-            <li><b>Zero-Checks:</b> 126/126 identități contabile trec cu <code>PASS</code> (eroare maximă 9.31e-10).</li>
-            <li><b>Validare empirică:</b> 5 IRF-uri canonice, decompunere istorică exactă (2015–2025) și backtesting OOS (Theil's U = 0,643 la 8T pe <i>output gap</i>).</li>
+            <li><span class="ro"><b>Buclă închisă:</b> Convergență în 14–17 iterații (&lt;2&times;10<sup>-4</sup>) între FPP anual și QPM trimestrial agregat.</span><span class="en"><b>Closed Loop:</b> Converges in 14–17 outer iterations (&lt;2&times;10<sup>-4</sup>) between annual FPP and aggregated QPM.</span></li>
+            <li><span class="ro"><b>Zero-Checks:</b> 126/126 identități contabile trec cu <code>PASS</code> (eroare maximă 9.31e-10).</span><span class="en"><b>Zero-Checks:</b> 126/126 accounting identities pass with <code>PASS</code> (max error 9.31e-10).</span></li>
+            <li><span class="ro"><b>Validare empirică:</b> 5 IRF-uri canonice, decompunere istorică exactă (2015–2025) și backtesting OOS (Theil's U = 0,643 la 8T pe <i>output gap</i>).</span><span class="en"><b>Empirical Validation:</b> 5 canonical IRFs, exact historical shock decomposition (2015–2025), and OOS backtesting (Theil's U = 0.643 at 8Q output gap).</span></li>
           </ul>
         </div>
       </div>
 
       <div class="panel">
-        <h3>Ecuații Structurale Cheie</h3>
+        <h3><span class="ro">Ecuații Structurale Cheie</span><span class="en">Core Structural Equations</span></h3>
         <div class="eq-card">
-          (1) FPP Identitate Economii–Investiții: (S<sub>priv</sub> - I<sub>priv</sub>)/Y + (T - G)/Y &equiv; CA/Y<br/>
-          (2) Dinamica Datoriei Dual-Currency: &Delta;d<sub>t</sub> = -pb<sub>t</sub> + [(i<sub>eff,t</sub> - g<sub>t</sub>)/(1+g<sub>t</sub>)]d<sub>t-1</sub> + &omega;<sub>FX,t-1</sub>[&Delta;e<sub>t</sub><sup>EoP</sup>/(1+g<sub>t</sub>)]d<sub>t-1</sub> + sfa<sub>t</sub><br/>
-          (3) QPM Curba IS: y&#770;<sub>t</sub> = 0,60&middot;y&#770;<sub>t-1</sub> + 0,15&middot;E<sub>t</sub>[y&#770;<sub>t+1</sub>] - 0,14&middot;RMC<sub>t</sub> + 0,32&middot;y&#770;<sub>t</sub><sup>EA20</sup> + 0,45&middot;fisc<sub>t</sub> + &epsilon;<sub>t</sub><sup>y</sup><br/>
-          (4) QPM Phillips Core: &pi;<sub>t</sub><sup>core</sup> = 0,52&middot;&pi;<sub>t-1</sub><sup>core</sup> + 0,48&middot;E<sub>t</sub>[&pi;<sub>t+1</sub><sup>core</sup>] + 0,20&middot;(0,45y&#770;<sub>t</sub> + 0,35ulc&#770;<sub>t</sub> + 0,20z&#770;<sub>t</sub>) + 0,04&pi;<sub>t</sub><sup>nrg</sup><br/>
-          (5) Transmisie IRCC (OUG 19/2019): i<sub>t</sub><sup>IRCC</sup> = 0,85&middot;i<sub>t-2</sub><sup>BNR</sup> + 0,15&middot;i<sub>t-1</sub><sup>BNR</sup> &nbsp;|&nbsp; Rata efectivă RMC: 55% ROBOR 3M + 45% IRCC
+          (1) FPP Savings–Investment Identity: (S<sub>priv</sub> - I<sub>priv</sub>)/Y + (T - G)/Y &equiv; CA/Y<br/>
+          (2) Dual-Currency Debt Dynamics: &Delta;d<sub>t</sub> = -pb<sub>t</sub> + [(i<sub>eff,t</sub> - g<sub>t</sub>)/(1+g<sub>t</sub>)]d<sub>t-1</sub> + &omega;<sub>FX,t-1</sub>[&Delta;e<sub>t</sub><sup>EoP</sup>/(1+g<sub>t</sub>)]d<sub>t-1</sub> + sfa<sub>t</sub><br/>
+          (3) QPM IS Curve: y&#770;<sub>t</sub> = 0.60&middot;y&#770;<sub>t-1</sub> + 0.15&middot;E<sub>t</sub>[y&#770;<sub>t+1</sub>] - 0.14&middot;RMC<sub>t</sub> + 0.32&middot;y&#770;<sub>t</sub><sup>EA20</sup> + 0.45&middot;fisc<sub>t</sub> + &epsilon;<sub>t</sub><sup>y</sup><br/>
+          (4) QPM Core Phillips Curve: &pi;<sub>t</sub><sup>core</sup> = 0.52&middot;&pi;<sub>t-1</sub><sup>core</sup> + 0.48&middot;E<sub>t</sub>[&pi;<sub>t+1</sub><sup>core</sup>] + 0.20&middot;(0.45y&#770;<sub>t</sub> + 0.35ulc&#770;<sub>t</sub> + 0.20z&#770;<sub>t</sub>) + 0.04&pi;<sub>t</sub><sup>nrg</sup><br/>
+          (5) IRCC Statutory Transmission (OUG 19/2019): i<sub>t</sub><sup>IRCC</sup> = 0.85&middot;i<sub>t-2</sub><sup>NBR</sup> + 0.15&middot;i<sub>t-1</sub><sup>NBR</sup> &nbsp;|&nbsp; Effective RMC rate: 55% ROBOR 3M + 45% IRCC
         </div>
       </div>
 
       <div class="panel">
-        <h3>Parametri Econometrici Estimați (Engle–Granger ECM &amp; Elasticități Fiscale)</h3>
+        <h3><span class="ro">Parametri Econometrici Estimați (Engle–Granger ECM &amp; Elasticități Fiscale)</span><span class="en">Estimated Econometric Parameters (Engle–Granger ECM &amp; Fiscal Elasticities)</span></h3>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Ecuație</th><th>Eșantion (N)</th><th>Elasticitate TL</th><th>Elasticitate TS</th><th>Viteză ajustare (&lambda;)</th><th>R²</th><th>Calibrare FPP</th></tr>
+              <tr><th><span class="ro">Ecuație</span><span class="en">Equation</span></th><th><span class="ro">Eșantion (N)</span><span class="en">Sample (N)</span></th><th><span class="ro">Elasticitate TL</span><span class="en">Long-Run Elast.</span></th><th><span class="ro">Elasticitate TS</span><span class="en">Short-Run Elast.</span></th><th><span class="ro">Viteză ajustare (&lambda;)</span><span class="en">Adj. Speed (&lambda;)</span></th><th>R²</th><th><span class="ro">Calibrare FPP</span><span class="en">FPP Calibration</span></th></tr>
             </thead>
-            <tbody><tr><td><b>Consum Privat (ECM)</b></td><td>2006Q4..2025Q4 (77)</td><td>1.321 (R²=0.97)</td><td>1.067 (t=10.25)</td><td>-0.184 (t=-3.21)</td><td>0.662</td><td>LR=1.15 | SR=1.07 | λ=-0.184 | Semi-elast. rată reală: -0,05</td></tr>
-<tr><td><b>Formare Brută Capital Fix (ECM)</b></td><td>2006Q4..2025Q4 (77)</td><td>0.841 (R²=0.65)</td><td>1.091 (t=3.10)</td><td>-0.203 (t=-1.71)</td><td>0.263</td><td>LR=0.90 | SR=1.09 | λ=-0.203 | Semi-elast. rată reală: -0,10</td></tr>
-<tr><td><b>Exporturi Bunuri &amp; Servicii (ECM)</b></td><td>2006Q2..2025Q4 (79)</td><td>5.312 (R²=0.76)</td><td>2.386 (t=9.55)</td><td>-0.027 (t=-1.19)</td><td>0.670</td><td>LR=2.50 | SR=2.39 | λ=-0.080 | REER elast: -0.406</td></tr>
-<tr><td><b>Importuri Bunuri &amp; Servicii (ECM)</b></td><td>2006Q2..2025Q4 (79)</td><td>1.613 (R²=0.99)</td><td>1.372 (t=8.93)</td><td>-0.279 (t=-2.37)</td><td>0.694</td><td>LR=1.35 | SR=1.30 | λ=-0.279 | REER elast: 0.267</td></tr>
-<tr><td><b>Taxe Indirecte (TVA / Accize)</b></td><td>2007..2025 (19)</td><td>0.839 (t=3.89)</td><td>—</td><td>—</td><td>0.527</td><td>Elasticitate bugetară calibrată: 0.950</td></tr>
-<tr><td><b>Impozit Venit &amp; Profit</b></td><td>2007..2025 (19)</td><td>1.165 (t=3.13)</td><td>—</td><td>—</td><td>0.412</td><td>Elasticitate bugetară calibrată: 1.165</td></tr>
-<tr><td><b>Contribuții Sociale</b></td><td>2007..2025 (19)</td><td>0.909 (t=3.66)</td><td>—</td><td>—</td><td>0.463</td><td>Elasticitate bugetară calibrată: 0.950</td></tr></tbody>
+            <tbody><tr><td><b><span class='ro'>Consum Privat (ECM)</span><span class='en'>Private Consumption (ECM)</span></b></td><td>2006Q4..2025Q4 (77)</td><td>1.321 (R²=0.97)</td><td>1.067 (t=10.25)</td><td>-0.184 (t=-3.21)</td><td>0.662</td><td>LR=1.15 | SR=1.07 | λ=-0.184 | <span class='ro'>Rată reală: -0,05</span><span class='en'>Real rate: -0.05</span></td></tr>
+<tr><td><b><span class='ro'>Formare Brută Capital Fix (ECM)</span><span class='en'>Gross Fixed Capital Formation (ECM)</span></b></td><td>2006Q4..2025Q4 (77)</td><td>0.841 (R²=0.65)</td><td>1.091 (t=3.10)</td><td>-0.203 (t=-1.71)</td><td>0.263</td><td>LR=0.90 | SR=1.09 | λ=-0.203 | <span class='ro'>Rată reală: -0,10</span><span class='en'>Real rate: -0.10</span></td></tr>
+<tr><td><b><span class='ro'>Exporturi Bunuri &amp; Servicii (ECM)</span><span class='en'>Exports of Goods &amp; Services (ECM)</span></b></td><td>2006Q2..2025Q4 (79)</td><td>5.312 (R²=0.76)</td><td>2.386 (t=9.55)</td><td>-0.027 (t=-1.19)</td><td>0.670</td><td>LR=2.50 | SR=2.39 | λ=-0.080 | <span class='ro'>REER elast: -0.406</span><span class='en'>REER elast: -0.406</span></td></tr>
+<tr><td><b><span class='ro'>Importuri Bunuri &amp; Servicii (ECM)</span><span class='en'>Imports of Goods &amp; Services (ECM)</span></b></td><td>2006Q2..2025Q4 (79)</td><td>1.613 (R²=0.99)</td><td>1.372 (t=8.93)</td><td>-0.279 (t=-2.37)</td><td>0.694</td><td>LR=1.35 | SR=1.30 | λ=-0.279 | <span class='ro'>REER elast: 0.267</span><span class='en'>REER elast: 0.267</span></td></tr>
+<tr><td><b><span class='ro'>Taxe Indirecte (TVA / Accize)</span><span class='en'>Indirect Taxes (VAT / Excises)</span></b></td><td>2007..2025 (19)</td><td>0.839 (t=3.89)</td><td>—</td><td>—</td><td>0.527</td><td><span class='ro'>Elasticitate bugetară calibrată:</span><span class='en'>Calibrated tax elasticity:</span> 0.950</td></tr>
+<tr><td><b><span class='ro'>Impozit Venit &amp; Profit</span><span class='en'>Direct Income &amp; Profit Taxes</span></b></td><td>2007..2025 (19)</td><td>1.165 (t=3.13)</td><td>—</td><td>—</td><td>0.412</td><td><span class='ro'>Elasticitate bugetară calibrată:</span><span class='en'>Calibrated tax elasticity:</span> 1.165</td></tr>
+<tr><td><b><span class='ro'>Contribuții Sociale</span><span class='en'>Social Security Contributions</span></b></td><td>2007..2025 (19)</td><td>0.909 (t=3.66)</td><td>—</td><td>—</td><td>0.463</td><td><span class='ro'>Elasticitate bugetară calibrată:</span><span class='en'>Calibrated tax elasticity:</span> 0.950</td></tr></tbody>
           </table>
         </div>
       </div>
 
       <div class="panel">
-        <h3>Convergența Buclei Cuplate FPP ↔ QPM</h3>
+        <h3><span class="ro">Convergența Buclei Cuplate FPP ↔ QPM</span><span class="en">Coupled FPP ↔ QPM Loop Convergence</span></h3>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Scenariu</th><th>Convergență</th><th>Diff Max</th><th>&Delta; Inflație (pp)</th><th>&Delta; PIB (pp)</th><th>&Delta; EUR/RON</th><th>Zero-Checks</th></tr></thead>
-            <tbody><tr><td><b>Baseline</b></td><td>DA (15 iterații)</td><td>1.61e-04</td><td>1.97e-04</td><td>1.42e-05</td><td>4.57e-05</td><td><b>42 / 42 PASS</b></td></tr>
-<tr><td><b>Consolidare EDP</b></td><td>DA (14 iterații)</td><td>1.10e-04</td><td>1.34e-04</td><td>2.74e-05</td><td>3.46e-05</td><td><b>42 / 42 PASS</b></td></tr>
-<tr><td><b>Stres Advers</b></td><td>DA (17 iterații)</td><td>1.52e-04</td><td>1.86e-04</td><td>4.01e-05</td><td>7.27e-05</td><td><b>42 / 42 PASS</b></td></tr></tbody>
+            <thead><tr><th><span class="ro">Scenariu</span><span class="en">Scenario</span></th><th><span class="ro">Convergență</span><span class="en">Converged</span></th><th>Diff Max</th><th>&Delta; Infl. (pp)</th><th>&Delta; GDP (pp)</th><th>&Delta; EUR/RON</th><th>Zero-Checks</th></tr></thead>
+            <tbody><tr><td><b><span class='ro'>Baseline</span><span class='en'>Baseline</span></b></td><td><span class='ro'>DA (15 iterații)</span><span class='en'>YES (15 iterations)</span></td><td>1.61e-04</td><td>1.97e-04</td><td>1.42e-05</td><td>4.57e-05</td><td><b>42 / 42 PASS</b></td></tr>
+<tr><td><b><span class='ro'>Consolidare EDP</span><span class='en'>EDP Consolidation</span></b></td><td><span class='ro'>DA (14 iterații)</span><span class='en'>YES (14 iterations)</span></td><td>1.10e-04</td><td>1.34e-04</td><td>2.74e-05</td><td>3.46e-05</td><td><b>42 / 42 PASS</b></td></tr>
+<tr><td><b><span class='ro'>Stres Advers</span><span class='en'>Adverse Stress</span></b></td><td><span class='ro'>DA (17 iterații)</span><span class='en'>YES (17 iterations)</span></td><td>1.52e-04</td><td>1.86e-04</td><td>4.01e-05</td><td>7.27e-05</td><td><b>42 / 42 PASS</b></td></tr></tbody>
           </table>
         </div>
       </div>
     </section>
 
     <section class="sec" id="descarcari">
-      <h2 class="sec-title">4. Research Paper, Rapoarte PDF, Prezentare &amp; Date</h2>
-      <p class="sec-sub">Toate livrabilele finale ale proiectului RO-FPP/QPM sunt disponibile pentru descărcare directă sau rulare locală din repository-ul GitHub.</p>
+      <h2 class="sec-title"><span class="ro">4. Research Paper, Rapoarte PDF, Prezentare &amp; Date</span><span class="en">4. Research Paper, PDF Reports, Presentation &amp; Data</span></h2>
+      <p class="sec-sub"><span class="ro">Toate livrabilele finale ale proiectului RO-FPP/QPM sunt disponibile pentru descărcare directă sau rulare locală din repository-ul GitHub.</span><span class="en">All final deliverables of the RO-FPP/QPM project are available for direct download or local execution from the GitHub repository.</span></p>
       <div class="dl-grid">
         <div class="dl-card">
           <div>
-            <h4>Research Paper Academic (PDF, 15 pag.)</h4>
-            <p>Lucrare tip <i>IMF Working Paper</i> cu Literature Review (21 referințe), 23 ecuații, teste ADF, regresii ECM HAC, diagnostic OLS QPM și testare completă.</p>
+            <h4><span class="ro">Research Paper Academic (PDF, 15 pag.)</span><span class="en">Academic Research Paper (PDF, 15 pp.)</span></h4>
+            <p><span class="ro">Lucrare tip <i>IMF Working Paper</i> cu Literature Review (21 referințe), 23 ecuații, teste ADF, regresii ECM HAC, diagnostic OLS QPM și testare completă.</span><span class="en"><i>IMF Working Paper</i> style monograph with Literature Review (21 references), 23 equations, ADF unit-root tests, HAC ECM regressions, and full validation.</span></p>
           </div>
-          <a class="dl-link" href="downloads/Research_Paper_Model_Macroeconomic_Romania_RO_FPP_QPM.pdf" target="_blank">Descarcă Research Paper (.pdf)</a>
+          <a class="dl-link" href="downloads/Research_Paper_Model_Macroeconomic_Romania_RO_FPP_QPM.pdf" target="_blank"><span class="ro">Descarcă Research Paper (.pdf)</span><span class="en">Download Research Paper (.pdf)</span></a>
         </div>
         <div class="dl-card" style="border-top-color:#0F2942;">
           <div>
-            <h4>Raport Executiv &amp; Tehnic (PDF, 9 pag.)</h4>
-            <p>Sinteză instituțională pentru decidenți: KPI 2025–2031, tabele anuale pe toate 3 scenariile, SRDSF Fan Charts și 5 recomandări de politică economică.</p>
+            <h4><span class="ro">Raport Executiv &amp; Tehnic (PDF, 9 pag.)</span><span class="en">Executive &amp; Technical Report (PDF, 9 pp.)</span></h4>
+            <p><span class="ro">Sinteză instituțională pentru decidenți: KPI 2025–2031, tabele anuale pe toate 3 scenariile, SRDSF Fan Charts și 5 recomandări de politică economică.</span><span class="en">Policy brief &amp; technical report: 2025–2031 KPIs, annual tables across all 3 scenarios, SRDSF Fan Charts, and 5 policy recommendations.</span></p>
           </div>
-          <a class="dl-link" href="downloads/Raport_Model_Macroeconomic_Romania_FPP_QPM.pdf" target="_blank">Descarcă Raport Executiv (.pdf)</a>
+          <a class="dl-link" href="downloads/Raport_Model_Macroeconomic_Romania_FPP_QPM.pdf" target="_blank"><span class="ro">Descarcă Raport Executiv (.pdf)</span><span class="en">Download Executive Report (.pdf)</span></a>
         </div>
         <div class="dl-card" style="border-top-color:#C59B27;">
           <div>
-            <h4>Prezentare PowerPoint (PPTX, 12 slide-uri)</h4>
-            <p>Deck executiv 16:9 complet editabil (OOXML nativ) cu tabele, diagrame vectoriale și toate cele 5 figuri de diagnostic macro.</p>
+            <h4><span class="ro">Prezentare PowerPoint (PPTX, 12 slide-uri)</span><span class="en">PowerPoint Deck (PPTX, 12 slides)</span></h4>
+            <p><span class="ro">Deck executiv 16:9 complet editabil (OOXML nativ) cu tabele, diagrame vectoriale și toate cele 5 figuri de diagnostic macro.</span><span class="en">Editable 16:9 executive presentation (native OOXML) with native tables, vector diagrams, and all 5 diagnostic figures.</span></p>
           </div>
-          <a class="dl-link" href="downloads/Prezentare_Model_Macroeconomic_Romania_FPP_QPM.pptx" download>Descarcă Prezentare (.pptx)</a>
+          <a class="dl-link" href="downloads/Prezentare_Model_Macroeconomic_Romania_FPP_QPM.pptx" download><span class="ro">Descarcă Prezentare (.pptx)</span><span class="en">Download Presentation (.pptx)</span></a>
         </div>
         <div class="dl-card" style="border-top-color:#2E7D32;">
           <div>
-            <h4>Workbook Validare &amp; Scenarii (Excel)</h4>
-            <p>Serii anuale și trimestriale cuplate, decompunere istorică, backtesting OOS RMSE, percentile SRDSF și cele 126 verificări Zero-Check.</p>
+            <h4><span class="ro">Workbook Validare &amp; Scenarii (Excel)</span><span class="en">Validation &amp; Scenarios Workbook (Excel)</span></h4>
+            <p><span class="ro">Serii anuale și trimestriale cuplate, decompunere istorică, backtesting OOS RMSE, percentile SRDSF și cele 126 verificări Zero-Check.</span><span class="en">Coupled annual &amp; quarterly series, historical shock decomposition, OOS RMSE backtesting, SRDSF percentiles, and 126 Zero-Checks.</span></p>
           </div>
-          <a class="dl-link" href="downloads/RO_Coupled_FPP_QPM_Validation.xlsx" download>Descarcă Workbook (.xlsx)</a>
+          <a class="dl-link" href="downloads/RO_Coupled_FPP_QPM_Validation.xlsx" download><span class="ro">Descarcă Workbook (.xlsx)</span><span class="en">Download Workbook (.xlsx)</span></a>
         </div>
       </div>
 
       <div class="panel" style="margin-top:18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
-          <h3 style="margin:0;">Citare Recomandată (BibTeX)</h3>
-          <button class="btn" id="btnCopyBib">Copiază BibTeX</button>
+          <h3 style="margin:0;"><span class="ro">Citare Recomandată (BibTeX)</span><span class="en">Recommended Citation (BibTeX)</span></h3>
+          <button class="btn" id="btnCopyBib"><span class="ro">Copiază BibTeX</span><span class="en">Copy BibTeX</span></button>
         </div>
         <pre class="bib-box" id="bibText">@techreport{codirlasu2026rofppqpm,
-  author      = {Codîrlașu, Adrian},
+  author      = {Codirlașu, Adrian},
   title       = {Un Model Macroeconomic Hibrid FPP--QPM cu Risc Suveran Stocastic pentru Economia României},
   institution = {RO-FPP/QPM Open Macroeconomic Modeling Project},
   year        = {2026},
@@ -356,59 +360,92 @@
   </main>
 
   <footer>
-    <b>RO-FPP / QPM România</b> &bull; Autor: Adrian Codîrlașu (<a href="https://github.com/adicodirlasu" target="_blank" rel="noopener">@adicodirlasu</a>) &bull;
-    Date oficiale: Eurostat, BCE SDMX, BNR, MFP &bull;
-    <a href="https://github.com/adicodirlasu/ro-macro-model" target="_blank" rel="noopener">Repository GitHub</a>
+    <b><span class="ro">RO-FPP / QPM România</span><span class="en">RO-FPP / QPM Romania</span></b> &bull; <span class="ro">Autor:</span><span class="en">Author:</span> Adrian Codirlașu (<a href="https://github.com/adicodirlasu" target="_blank" rel="noopener">@adicodirlasu</a>) &bull;
+    <span class="ro">Date oficiale: Eurostat, BCE SDMX, BNR, MFP</span><span class="en">Official Data: Eurostat, ECB SDMX, NBR, MoF</span> &bull;
+    <a href="https://github.com/adicodirlasu/ro-macro-model" target="_blank" rel="noopener"><span class="ro">Repository GitHub</span><span class="en">GitHub Repository</span></a>
   </footer>
 
   <script>
+    const IRF_LABELS_BY_LANG = {
+      ro: {"monetary_plus_100bps": "Șoc Politică Monetară (+100 bps BNR)", "fiscal_consolidation_minus_1pp": "Consolidare Fiscală (-1 pp PIB impuls)", "fx_depreciation_plus_5pct": "Șoc Depreciere EUR/RON (+5% UIP)", "ea20_recession_minus_1pp": "Recesiune Zona Euro (-1 pp Output Gap UE)", "energy_vat_supply_shock": "Șoc Ofertă Energie / TVA (+2 pp inflație)"},
+      en: {"monetary_plus_100bps": "Monetary Policy Shock (+100 bps NBR)", "fiscal_consolidation_minus_1pp": "Fiscal Consolidation (-1 pp GDP impulse)", "fx_depreciation_plus_5pct": "EUR/RON Depreciation Shock (+5% UIP)", "ea20_recession_minus_1pp": "Euro Area Recession (-1 pp EA20 Output Gap)", "energy_vat_supply_shock": "Energy / VAT Supply Shock (+2 pp inflation)"}
+    };
+    const FPP_LABELS_BY_LANG = {
+      ro: {"baseline": "Baseline", "edp_adjustment": "Consolidare EDP", "adverse_fx_rates": "Stres Advers"},
+      en: {"baseline": "Baseline", "edp_adjustment": "EDP Consolidation", "adverse_fx_rates": "Adverse Stress"}
+    };
+
+    let currentLang = "ro";
+
+    function syncDropdownLabels(lang) {
+      const irfSel = document.getElementById("irfSelect");
+      const irfMap = IRF_LABELS_BY_LANG[lang] || IRF_LABELS_BY_LANG.ro;
+      Array.from(irfSel.options).forEach(opt => {
+        if (irfMap[opt.value]) opt.textContent = irfMap[opt.value];
+      });
+      const fppSel = document.getElementById("fppSelect");
+      const fppMap = FPP_LABELS_BY_LANG[lang] || FPP_LABELS_BY_LANG.ro;
+      Array.from(fppSel.options).forEach(opt => {
+        if (fppMap[opt.value]) opt.textContent = fppMap[opt.value];
+      });
+    }
+
+    function syncBibtex(lang) {
+      const bibEl = document.getElementById("bibText");
+      const titleLine = lang === "en"
+        ? "  title       = {A Hybrid FPP--QPM Macroeconomic Model with Stochastic Sovereign Risk for Romania},"
+        : "  title       = {Un Model Macroeconomic Hibrid FPP--QPM cu Risc Suveran Stocastic pentru Economia României},";
+      bibEl.textContent = [
+        "@techreport{codirlasu2026rofppqpm,",
+        "  author      = {Codirlașu, Adrian},",
+        titleLine,
+        "  institution = {RO-FPP/QPM Open Macroeconomic Modeling Project},",
+        "  year        = {2026},",
+        "  url         = {https://adicodirlasu.github.io/ro-macro-model/}",
+        "}"
+      ].join("\n");
+    }
+
     function renderPlot(divId, figObj) {
       if (!figObj || typeof Plotly === "undefined") return;
       Plotly.react(divId, figObj.data, figObj.layout, {responsive: true, displaylogo: false});
     }
 
+    function getActiveTabId() {
+      const activeBtn = document.querySelector("#dashTabs button.active");
+      return activeBtn ? activeBtn.getAttribute("data-tab") : "t-scen";
+    }
+
     function renderActiveTab(tabId) {
       const pane = document.getElementById(tabId);
       if (!pane) return;
+      const langPack = CHARTS_BY_LANG[currentLang] || CHARTS_BY_LANG.ro;
       if (tabId === "t-scen") {
-        ["fig_growth_inf", "fig_fiscal_debt", "fig_ext_rates"].forEach(id => renderPlot(id, STATIC_FIGS[id]));
+        ["fig_growth_inf", "fig_fiscal_debt", "fig_ext_rates"].forEach(id => renderPlot(id, langPack.static[id]));
       } else if (tabId === "t-srdsf") {
-        ["fig_fan_base", "fig_fan_edp", "fig_srdsf_probs"].forEach(id => renderPlot(id, STATIC_FIGS[id]));
+        ["fig_fan_base", "fig_fan_edp", "fig_srdsf_probs"].forEach(id => renderPlot(id, langPack.static[id]));
       } else if (tabId === "t-qpm") {
-        ["fig_pot_gdp", "fig_qpm_q"].forEach(id => renderPlot(id, STATIC_FIGS[id]));
+        ["fig_pot_gdp", "fig_qpm_q"].forEach(id => renderPlot(id, langPack.static[id]));
       } else if (tabId === "t-irf") {
         const sk = document.getElementById("irfSelect").value;
-        renderPlot("fig_irf_box", IRF_FIGS[sk]);
-        ["fig_decomp_pi", "fig_decomp_y"].forEach(id => renderPlot(id, STATIC_FIGS[id]));
+        renderPlot("fig_irf_box", langPack.irf[sk]);
+        ["fig_decomp_pi", "fig_decomp_y"].forEach(id => renderPlot(id, langPack.static[id]));
       } else if (tabId === "t-val") {
-        ["fig_bt_excl", "fig_bt_all"].forEach(id => renderPlot(id, STATIC_FIGS[id]));
+        ["fig_bt_excl", "fig_bt_all"].forEach(id => renderPlot(id, langPack.static[id]));
         const fk = document.getElementById("fppSelect").value;
-        renderPlot("fig_fpp_box", FPP_FIGS[fk]);
+        renderPlot("fig_fpp_box", langPack.fpp[fk]);
       }
       pane.querySelectorAll(".js-plotly-plot").forEach(el => Plotly.Plots.resize(el));
     }
 
-    document.querySelectorAll("#dashTabs button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#dashTabs button").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        const target = btn.getAttribute("data-tab");
-        document.getElementById(target).classList.add("active");
-        renderActiveTab(target);
-      });
-    });
-
-    document.getElementById("irfSelect").addEventListener("change", (e) => renderPlot("fig_irf_box", IRF_FIGS[e.target.value]));
-    document.getElementById("fppSelect").addEventListener("change", (e) => renderPlot("fig_fpp_box", FPP_FIGS[e.target.value]));
-
     function updateSimulator() {
+      const en = currentLang === "en";
       const cons = parseFloat(document.getElementById("slCons").value);
       const fx = parseFloat(document.getElementById("slFx").value);
       const ea = parseFloat(document.getElementById("slEa").value);
       const risk = parseFloat(document.getElementById("slRisk").value);
 
-      document.getElementById("valCons").textContent = cons.toFixed(2) + " pp/an";
+      document.getElementById("valCons").textContent = cons.toFixed(2) + (en ? " pp/yr" : " pp/an");
       document.getElementById("valFx").textContent = (fx >= 0 ? "+" : "") + fx.toFixed(1) + "%";
       document.getElementById("valEa").textContent = (ea >= 0 ? "+" : "") + ea.toFixed(2) + " pp";
       document.getElementById("valRisk").textContent = (risk >= 0 ? "+" : "") + risk.toFixed(0) + " bps";
@@ -436,32 +473,75 @@
         simDebt.push(Number(dbt.toFixed(2)));
       }
 
-      document.getElementById("simDef30").textContent = simBal[4].toFixed(2) + "% PIB";
-      document.getElementById("simDebt31").textContent = simDebt[5].toFixed(2) + "% PIB";
+      const unitGdp = en ? "% GDP" : "% PIB";
+      document.getElementById("simDef30").textContent = simBal[4].toFixed(2) + unitGdp;
+      document.getElementById("simDebt31").textContent = simDebt[5].toFixed(2) + unitGdp;
       document.getElementById("simInf30").textContent = simInf[4].toFixed(2) + "%";
       document.getElementById("simGdp30").textContent = "+" + simGdp[4].toFixed(2) + "%";
 
       const traces = [
-        { x: yrs, y: b.gdp, name: "Baseline PIB", line: { color: "#94A3B8", dash: "dot" }, xaxis: "x", yaxis: "y" },
-        { x: yrs, y: simGdp, name: "Simulare PIB", line: { color: "#1E5B88", width: 3 }, xaxis: "x", yaxis: "y" },
-        { x: yrs, y: b.infl, name: "Baseline Inflație", line: { color: "#94A3B8", dash: "dot" }, showlegend: false, xaxis: "x2", yaxis: "y2" },
-        { x: yrs, y: simInf, name: "Simulare Inflație", line: { color: "#C59B27", width: 3 }, xaxis: "x2", yaxis: "y2" },
-        { x: yrs, y: b.bal, name: "Baseline Deficit", line: { color: "#94A3B8", dash: "dot" }, showlegend: false, xaxis: "x3", yaxis: "y3" },
-        { x: yrs, y: simBal, name: "Simulare Deficit", line: { color: "#2E7D32", width: 3 }, xaxis: "x3", yaxis: "y3" },
-        { x: yrs, y: b.debt, name: "Baseline Datorie", line: { color: "#94A3B8", dash: "dot" }, showlegend: false, xaxis: "x4", yaxis: "y4" },
-        { x: yrs, y: simDebt, name: "Simulare Datorie", line: { color: "#C62828", width: 3 }, xaxis: "x4", yaxis: "y4" }
+        { x: yrs, y: b.gdp, name: en ? "Baseline GDP" : "Baseline PIB", line: { color: "#94A3B8", dash: "dot" }, xaxis: "x", yaxis: "y" },
+        { x: yrs, y: simGdp, name: en ? "Simulated GDP" : "Simulare PIB", line: { color: "#1E5B88", width: 3 }, xaxis: "x", yaxis: "y" },
+        { x: yrs, y: b.infl, name: en ? "Baseline HICP" : "Baseline Inflație", line: { color: "#94A3B8", dash: "dot" }, showlegend: false, xaxis: "x2", yaxis: "y2" },
+        { x: yrs, y: simInf, name: en ? "Simulated HICP" : "Simulare Inflație", line: { color: "#C59B27", width: 3 }, xaxis: "x2", yaxis: "y2" },
+        { x: yrs, y: b.bal, name: en ? "Baseline Balance" : "Baseline Deficit", line: { color: "#94A3B8", dash: "dot" }, showlegend: false, xaxis: "x3", yaxis: "y3" },
+        { x: yrs, y: simBal, name: en ? "Simulated Balance" : "Simulare Deficit", line: { color: "#2E7D32", width: 3 }, xaxis: "x3", yaxis: "y3" },
+        { x: yrs, y: b.debt, name: en ? "Baseline Debt" : "Baseline Datorie", line: { color: "#94A3B8", dash: "dot" }, showlegend: false, xaxis: "x4", yaxis: "y4" },
+        { x: yrs, y: simDebt, name: en ? "Simulated Debt" : "Simulare Datorie", line: { color: "#C62828", width: 3 }, xaxis: "x4", yaxis: "y4" }
       ];
       const layout = {
-        title: "Traiectorii Simulate vs. Baseline (2026–2031)",
+        title: en ? "Simulated Trajectories vs. Baseline (2026–2031)" : "Traiectorii Simulate vs. Baseline (2026–2031)",
         height: 480, template: "plotly_white",
         grid: { rows: 2, columns: 2, pattern: "independent" },
-        yaxis: { title: "PIB (%)" }, yaxis2: { title: "Inflație (%)" },
-        yaxis3: { title: "Sold SEC 2010 (%)" }, yaxis4: { title: "Datorie (% PIB)" },
+        yaxis: { title: en ? "Real GDP (%)" : "PIB (%)" },
+        yaxis2: { title: en ? "Inflation (%)" : "Inflație (%)" },
+        yaxis3: { title: en ? "ESA Balance (% GDP)" : "Sold SEC 2010 (%)" },
+        yaxis4: { title: en ? "Public Debt (% GDP)" : "Datorie (% PIB)" },
         margin: { l: 55, r: 20, t: 48, b: 40 },
         legend: { orientation: "h", y: -0.15, x: 0.5, xanchor: "center" }
       };
       Plotly.react("fig_sim_main", traces, layout, {responsive: true, displaylogo: false});
     }
+
+    function setLanguage(lang) {
+      currentLang = lang === "en" ? "en" : "ro";
+      document.body.classList.remove("lang-ro", "lang-en");
+      document.body.classList.add("lang-" + currentLang);
+      document.documentElement.lang = currentLang;
+      document.title = currentLang === "en"
+        ? "RO-FPP/QPM — Integrated Macroeconomic Model for Romania"
+        : "RO-FPP/QPM — Model Macroeconomic Integrat pentru România";
+      document.getElementById("btnLangRo").classList.toggle("active", currentLang === "ro");
+      document.getElementById("btnLangEn").classList.toggle("active", currentLang === "en");
+      try { localStorage.setItem("ro_macro_lang", currentLang); } catch (e) {}
+      syncDropdownLabels(currentLang);
+      syncBibtex(currentLang);
+      renderActiveTab(getActiveTabId());
+      updateSimulator();
+    }
+
+    document.getElementById("btnLangRo").addEventListener("click", () => setLanguage("ro"));
+    document.getElementById("btnLangEn").addEventListener("click", () => setLanguage("en"));
+
+    document.querySelectorAll("#dashTabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#dashTabs button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.getAttribute("data-tab");
+        document.getElementById(target).classList.add("active");
+        renderActiveTab(target);
+      });
+    });
+
+    document.getElementById("irfSelect").addEventListener("change", (e) => {
+      const pack = CHARTS_BY_LANG[currentLang] || CHARTS_BY_LANG.ro;
+      renderPlot("fig_irf_box", pack.irf[e.target.value]);
+    });
+    document.getElementById("fppSelect").addEventListener("change", (e) => {
+      const pack = CHARTS_BY_LANG[currentLang] || CHARTS_BY_LANG.ro;
+      renderPlot("fig_fpp_box", pack.fpp[e.target.value]);
+    });
 
     ["slCons", "slFx", "slEa", "slRisk"].forEach(id => document.getElementById(id).addEventListener("input", updateSimulator));
     document.getElementById("btnBase").addEventListener("click", () => {
@@ -478,15 +558,25 @@
       const txt = document.getElementById("bibText").textContent;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(txt).then(() => {
-          document.getElementById("copyStatus").textContent = "Citarea BibTeX a fost copiată în clipboard.";
+          document.getElementById("copyStatus").textContent = currentLang === "en"
+            ? "BibTeX citation copied to clipboard."
+            : "Citarea BibTeX a fost copiată în clipboard.";
         });
       } else {
-        document.getElementById("copyStatus").textContent = "Selectați manual blocul BibTeX de mai sus.";
+        document.getElementById("copyStatus").textContent = currentLang === "en"
+          ? "Please select and copy the BibTeX block manually."
+          : "Selectați manual blocul BibTeX de mai sus.";
       }
     });
 
-    renderActiveTab("t-scen");
-    updateSimulator();
+    const urlLang = new URLSearchParams(window.location.search).get("lang");
+    let initLang = "ro";
+    try {
+      initLang = (urlLang === "en" || urlLang === "ro") ? urlLang : (localStorage.getItem("ro_macro_lang") || "ro");
+    } catch (e) {
+      if (urlLang === "en") initLang = "en";
+    }
+    setLanguage(initLang);
   </script>
 </body>
 </html>

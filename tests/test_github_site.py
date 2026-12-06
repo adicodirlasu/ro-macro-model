@@ -1,4 +1,4 @@
-"""Teste de integritate pentru website-ul GitHub Pages (docs/) și workflow-ul de deploy."""
+"""Teste de integritate pentru website-ul bilingv (RO/EN) GitHub Pages și workflow-ul de deploy."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ DOCS_DIR = PROJECT_ROOT / "docs"
 
 
 class TestGithubSite(unittest.TestCase):
-    """Verifică structura completă a site-ului static GitHub Pages."""
+    """Verifică structura completă a site-ului static bilingv GitHub Pages."""
 
     def test_docs_structure_and_assets_exist(self) -> None:
         required_files = [
@@ -35,16 +35,37 @@ class TestGithubSite(unittest.TestCase):
             self.assertTrue(p.exists(), f"Lipsește fișierul necesar pentru GitHub Pages: {p}")
 
         self.assertGreater((DOCS_DIR / "assets" / "plotly.min.js").stat().st_size, 1_000_000)
-        self.assertGreater((DOCS_DIR / "assets" / "charts_data.js").stat().st_size, 100_000)
+        self.assertGreater((DOCS_DIR / "assets" / "charts_data.js").stat().st_size, 200_000)
 
-    def test_index_html_offline_and_romanian(self) -> None:
+    def test_index_html_bilingual_offline_and_author_name(self) -> None:
         html_text = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
+        builder_text = (PROJECT_ROOT / "src" / "reports" / "build_github_site.py").read_text(encoding="utf-8")
+        charts_js = (DOCS_DIR / "assets" / "charts_data.js").read_text(encoding="utf-8")
+
         self.assertNotIn('<script src="http', html_text)
         self.assertIn('src="assets/plotly.min.js"', html_text)
         self.assertIn('src="assets/charts_data.js"', html_text)
         self.assertIn('href="assets/style.css"', html_text)
-        for token in ("adicodirlasu/ro-macro-model", "România", "Consolidare EDP", "126 / 126 PASS"):
+
+        self.assertIn("Codirlașu", html_text)
+        self.assertNotIn("Codîrlașu", html_text)
+        self.assertNotIn("Codîrlașu", builder_text)
+
+        for token in (
+            "btnLangRo",
+            "btnLangEn",
+            "adicodirlasu/ro-macro-model",
+            "Dashboard Interactiv",
+            "Interactive Dashboard",
+            "Consolidare EDP",
+            "EDP Consolidation",
+            "126 / 126 PASS",
+        ):
             self.assertIn(token, html_text)
+
+        self.assertIn("CHARTS_BY_LANG", charts_js)
+        self.assertIn('"ro":', charts_js)
+        self.assertIn('"en":', charts_js)
 
     def test_workflow_targets_docs(self) -> None:
         wf = (PROJECT_ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
