@@ -69,7 +69,7 @@ jobs:
       - name: Commit and push updated outputs and GitHub Pages site
         id: commit
         run: |
-          VINTAGE=$(python -c 'import json; d=json.load(open("outputs/data_vintage.json")); print(f"{d[\"generated_date\"]} | {d[\"refresh_quarter\"]} | anchor={d[\"last_complete_year\"]}")')
+          VINTAGE=$(python -c 'import json; d=json.load(open("outputs/data_vintage.json")); print(d["generated_date"], "|", d["refresh_quarter"], "| anchor=" + str(d["last_complete_year"]))')
           echo "vintage_label=$VINTAGE" >> "$GITHUB_OUTPUT"
           if [ -n "$(git status --porcelain data/processed outputs docs)" ]; then
             git config user.name "github-actions[bot]"
