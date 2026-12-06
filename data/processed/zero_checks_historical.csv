@@ -2,4 +2,4 @@ check_id,description,observations,max_abs_error,mean_abs_error,tolerance,status
 ZC_GDP_EXP_Q,PIB Utilizări NSA = C_p + C_g + FBCF_tot + X - M (mil. RON),86,1.1641532182693481e-10,1.6074790077847103e-11,1.0,PASS
 ZC_FISCAL_B9_Q,Sold Bugetar SEC 2010 (B9) = Venituri (TR) - Cheltuieli (TE) (mil. RON),86,2.1827872842550278e-11,4.141968421991319e-12,1.0,PASS
 ZC_BOP_CA_Q,Cont Curent BPM6 (CA) = Bunuri + Servicii + Ven. Primare + Ven. Secundare (mil. EUR),86,0.3999999999996362,0.12441860465115853,2.0,PASS
-ZC_TIME_AGG_FLOW,Coerență agregare anuală PIB nominal (Suma T1..T4 = Valoare Anuală),21,0.0,0.0,1e-06,PASS
+ZC_TIME_AGG_FLOW,Coerență agregare anuală PIB nominal (Suma T1..T4 = Valoare Anuală),21,1.1641532182693481e-10,1.9402553637822468e-11,1e-06,PASS

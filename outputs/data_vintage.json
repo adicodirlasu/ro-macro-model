@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-06T18:40:41.874723+00:00",
+  "generated_at_utc": "2026-12-06T18:45:43.310645+00:00",
   "generated_date": "2026-12-06",
   "refresh_quarter": "2026Q4",
   "last_complete_year": 2025,
@@ -19,7 +19,7 @@
   ],
   "zero_checks_total": 126,
   "zero_checks_passed": 126,
-  "max_zero_check_error": 9.313225746154783e-10,
+  "max_zero_check_error": 9.313225746154785e-10,
   "latest_raw_periods": {
     "namq_10_gdp": "2026-Q3",
     "namq_10_a10": "2026-Q2",
@@ -60,13 +60,13 @@
     "baseline_h_end_p50_debt_pct": 75.411
   },
   "deltas_vs_previous": {
-    "baseline_2030_gdp_pp": -0.001,
-    "baseline_2030_infl_pp": -0.015,
-    "baseline_2030_bal_pp": 0.02,
-    "baseline_2031_debt_pp": -0.098,
-    "edp_adjustment_2030_gdp_pp": -0.002,
+    "baseline_2030_gdp_pp": -0.0,
+    "baseline_2030_infl_pp": -0.0,
+    "baseline_2030_bal_pp": 0.0,
+    "baseline_2031_debt_pp": -0.0,
+    "edp_adjustment_2030_gdp_pp": -0.0,
     "edp_adjustment_2030_infl_pp": -0.0,
-    "edp_adjustment_2030_bal_pp": 0.018,
-    "edp_adjustment_2031_debt_pp": -0.103
+    "edp_adjustment_2030_bal_pp": 0.0,
+    "edp_adjustment_2031_debt_pp": -0.0
   }
 }

@@ -2,43 +2,43 @@
   {
     "converged": true,
     "iterations": 1,
-    "max_diff": 2.7755575615628914e-15,
+    "max_diff": 2.6645352591003757e-15,
     "name": "irf_monetary_plus_100bps"
   },
   {
     "converged": true,
     "iterations": 1,
-    "max_diff": 2.4424906541753444e-15,
+    "max_diff": 3.1086244689504383e-15,
     "name": "irf_fiscal_consolidation_minus_1pp"
   },
   {
     "converged": true,
     "iterations": 1,
-    "max_diff": 4.3298697960381105e-15,
+    "max_diff": 3.552713678800501e-15,
     "name": "irf_fx_depreciation_plus_5pct"
   },
   {
     "converged": true,
     "iterations": 1,
-    "max_diff": 2.9976021664879227e-15,
+    "max_diff": 3.3306690738754696e-15,
     "name": "irf_ea20_recession_minus_1pp"
   },
   {
     "converged": true,
     "iterations": 1,
-    "max_diff": 3.747002708109903e-15,
+    "max_diff": 2.6645352591003757e-15,
     "name": "irf_energy_vat_supply_shock"
   },
   {
     "converged": true,
     "iterations": 1,
-    "max_diff": 7.771561172376096e-15,
+    "max_diff": 7.105427357601002e-15,
     "name": "forecast_baseline"
   },
   {
     "converged": true,
     "iterations": 1,
-    "max_diff": 3.552713678800501e-15,
+    "max_diff": 5.329070518200751e-15,
     "name": "forecast_edp_adjustment"
   }
 ]

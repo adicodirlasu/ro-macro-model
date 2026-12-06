@@ -3,30 +3,30 @@
     "scenario": "baseline",
     "outer_converged": true,
     "outer_iterations": 15,
-    "max_outer_diff": 0.0001624121378567267,
-    "interlayer_max_diff_infl_pp": 0.00019850372404928152,
-    "interlayer_max_diff_fx": 4.616978343108258e-05,
-    "interlayer_max_diff_gdp_pp": 1.4431756975241683e-05,
+    "max_outer_diff": 0.00016241213784606856,
+    "interlayer_max_diff_infl_pp": 0.00019850372403507066,
+    "interlayer_max_diff_fx": 4.61697834301944e-05,
+    "interlayer_max_diff_gdp_pp": 1.4431756979682575e-05,
     "all_zero_checks_pass": true
   },
   {
     "scenario": "edp_adjustment",
     "outer_converged": true,
     "outer_iterations": 14,
-    "max_outer_diff": 0.00011208676657759042,
-    "interlayer_max_diff_infl_pp": 0.00013699493692787001,
-    "interlayer_max_diff_fx": 3.475918034645531e-05,
-    "interlayer_max_diff_gdp_pp": 2.7970170308311282e-05,
+    "max_outer_diff": 0.00011208676658469585,
+    "interlayer_max_diff_infl_pp": 0.0001369949369367518,
+    "interlayer_max_diff_fx": 3.4759180348231666e-05,
+    "interlayer_max_diff_gdp_pp": 2.797017030298221e-05,
     "all_zero_checks_pass": true
   },
   {
     "scenario": "adverse_fx_rates",
     "outer_converged": true,
     "outer_iterations": 17,
-    "max_outer_diff": 0.00015336762647955027,
-    "interlayer_max_diff_infl_pp": 0.00018744932125347447,
+    "max_outer_diff": 0.00015336762649376112,
+    "interlayer_max_diff_infl_pp": 0.0001874493212721262,
     "interlayer_max_diff_fx": 7.3345708202055e-05,
-    "interlayer_max_diff_gdp_pp": 4.052003840782775e-05,
+    "interlayer_max_diff_gdp_pp": 4.0520038396461844e-05,
     "all_zero_checks_pass": true
   }
 ]
