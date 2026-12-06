@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import argparse
 import html
 import json
+import os
+import re
 import shutil
 from pathlib import Path
 from typing import Any
 
 import plotly.offline as pyo
+import yaml
 
 from src.reports.phase5_charts import (
     make_backtest_rmse_fig,
@@ -37,6 +41,37 @@ from src.reports.phase5_data import (
 )
 
 DOCS_DIR = PROJECT_ROOT / "docs"
+SITE_CONFIG_PATH = PROJECT_ROOT / "config" / "site_config.yaml"
+GA4_PLACEHOLDER_ID = "G-XXXXXXXXXX"
+GA4_ID_PATTERN = re.compile(r"^G-[A-Z0-9]{4,20}$")
+
+
+def validate_ga4_id(ga4_id: str) -> str:
+    """Validează strict un GA4 Measurement ID față de un allow-list (protecție XSS/injectare)."""
+    cleaned = str(ga4_id or "").strip().upper()
+    if not cleaned or not GA4_ID_PATTERN.fullmatch(cleaned):
+        raise ValueError(
+            f"GA4 Measurement ID invalid: {ga4_id!r}. Format așteptat: 'G-XXXXXXXXXX' (litere/cifre, 4-20 caractere)."
+        )
+    return cleaned
+
+
+def resolve_ga4_id(ga4_id: str | None = None, config_path: Path = SITE_CONFIG_PATH) -> str:
+    """Rezolvă și validează Measurement ID-ul GA4 din CLI, variabila de mediu sau config/site_config.yaml."""
+    candidate = ga4_id if (ga4_id is not None and str(ga4_id).strip()) else None
+    if candidate is None:
+        env_val = os.environ.get("GA4_MEASUREMENT_ID", "").strip()
+        if env_val:
+            candidate = env_val
+    if candidate is None and config_path.exists():
+        cfg = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+        analytics_cfg = cfg.get("analytics") or {}
+        cfg_val = str(analytics_cfg.get("ga4_measurement_id") or "").strip()
+        if cfg_val:
+            candidate = cfg_val
+    if candidate is None:
+        candidate = GA4_PLACEHOLDER_ID
+    return validate_ga4_id(candidate)
 
 STYLE_CSS = """:root {
   --navy: #0B1F33;
@@ -219,6 +254,29 @@ footer {
   border-top: 3px solid var(--gold);
 }
 footer a { color: #FDE68A; text-decoration: none; }
+.footer-btn {
+  background: none; border: none; color: #FDE68A; font: inherit;
+  cursor: pointer; padding: 0; text-decoration: underline;
+}
+.cookie-banner {
+  position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 200;
+  max-width: 980px; margin: 0 auto;
+  background: rgba(11, 31, 51, 0.97); color: #F8FAFC;
+  border: 1px solid rgba(197, 155, 39, 0.55); border-left: 4px solid var(--gold);
+  border-radius: 12px; padding: 14px 18px;
+  box-shadow: 0 12px 28px rgba(9, 25, 43, 0.35);
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.cookie-banner.hidden { display: none !important; }
+.cookie-text { flex: 1 1 380px; font-size: 12.8px; line-height: 1.45; color: #E2E8F0; }
+.cookie-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.cookie-btn {
+  border-radius: 7px; padding: 8px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; border: none;
+}
+.cookie-btn.accept { background: var(--gold); color: var(--navy); }
+.cookie-btn.decline {
+  background: rgba(255,255,255,0.10); color: #F8FAFC; border: 1px solid rgba(255,255,255,0.28);
+}
 """
 
 
@@ -318,8 +376,9 @@ def _build_bilingual_ecm_rows(bundle: dict[str, Any]) -> str:
     return "\n".join(rows)
 
 
-def _build_site_html(bundle: dict[str, Any]) -> str:
+def _build_site_html(bundle: dict[str, Any], ga4_id: str | None = None) -> str:
     """Construiește index.html complet bilingv (RO / EN) pentru GitHub Pages."""
+    resolved_ga4_id = resolve_ga4_id(ga4_id)
     a25 = extract_anchor_2025(bundle)
     sum_df = bundle["summary_df"].set_index(["scenario", "year"])
     fan_df = bundle["fan_df"].set_index(["scenario", "year"])
@@ -709,10 +768,75 @@ def _build_site_html(bundle: dict[str, Any]) -> str:
   <footer>
     <b>{_bi("RO-FPP / QPM România", "RO-FPP / QPM Romania")}</b> &bull; {_bi("Autor:", "Author:")} Adrian Codirlașu (<a href="https://github.com/adicodirlasu" target="_blank" rel="noopener">@adicodirlasu</a>) &bull;
     {_bi("Date oficiale: Eurostat, BCE SDMX, BNR, MFP", "Official Data: Eurostat, ECB SDMX, NBR, MoF")} &bull;
-    <a href="https://github.com/adicodirlasu/ro-macro-model" target="_blank" rel="noopener">{_bi("Repository GitHub", "GitHub Repository")}</a>
+    <a href="https://github.com/adicodirlasu/ro-macro-model" target="_blank" rel="noopener">{_bi("Repository GitHub", "GitHub Repository")}</a> &bull;
+    <button type="button" class="footer-btn" id="btnCookieSettings">{_bi("Setări cookies", "Cookie settings")}</button>
   </footer>
 
+  <div id="cookieBanner" class="cookie-banner hidden" role="dialog" aria-live="polite" aria-label="Cookie consent">
+    <div class="cookie-text">
+      <b>{_bi("Monitorizare trafic (Google Analytics 4)", "Traffic Analytics (Google Analytics 4)")}</b><br />
+      {_bi(
+        "Folosim Google Analytics 4 (cu anonimizare IP și Consent Mode v2) pentru a măsura traficul și descărcările modelului. Nu colectăm date analitice fără acordul dvs.",
+        "We use Google Analytics 4 (with IP anonymization and Consent Mode v2) to measure traffic and model downloads. No analytics data is collected without your consent."
+      )}
+    </div>
+    <div class="cookie-actions">
+      <button type="button" class="cookie-btn accept" id="btnCookieAccept">{_bi("Acceptă Analytics", "Accept Analytics")}</button>
+      <button type="button" class="cookie-btn decline" id="btnCookieDecline">{_bi("Refuză", "Decline")}</button>
+    </div>
+  </div>
+
   <script>
+    const GA4_MEASUREMENT_ID = {json.dumps(resolved_ga4_id)};
+    const GA4_PLACEHOLDER = {json.dumps(GA4_PLACEHOLDER_ID)};
+    const GA_CONSENT_KEY = "ro_macro_ga_consent";
+
+    window.dataLayer = window.dataLayer || [];
+    function gtag() {{ window.dataLayer.push(arguments); }}
+    gtag("consent", "default", {{
+      analytics_storage: "denied",
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied",
+      wait_for_update: 500
+    }});
+
+    let gaScriptLoaded = false;
+    let gaConsentState = null;
+
+    function isGa4Configured() {{
+      return /^G-[A-Z0-9]{{4,20}}$/.test(GA4_MEASUREMENT_ID) && GA4_MEASUREMENT_ID !== GA4_PLACEHOLDER;
+    }}
+
+    function loadGa4Script() {{
+      if (gaScriptLoaded || !isGa4Configured()) return;
+      gaScriptLoaded = true;
+      const s = document.createElement("script");
+      s.async = true;
+      s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GA4_MEASUREMENT_ID);
+      document.head.appendChild(s);
+      gtag("js", new Date());
+      gtag("config", GA4_MEASUREMENT_ID, {{ anonymize_ip: true, send_page_view: true }});
+    }}
+
+    function applyGaConsent(choice, persist) {{
+      gaConsentState = choice === "granted" ? "granted" : "denied";
+      if (persist) {{
+        try {{ localStorage.setItem(GA_CONSENT_KEY, gaConsentState); }} catch (e) {{}}
+      }}
+      gtag("consent", "update", {{ analytics_storage: gaConsentState }});
+      if (gaConsentState === "granted") {{
+        loadGa4Script();
+      }}
+      const banner = document.getElementById("cookieBanner");
+      if (banner) banner.classList.add("hidden");
+    }}
+
+    function trackEvent(eventName, params) {{
+      if (gaConsentState !== "granted" || !isGa4Configured()) return;
+      gtag("event", eventName, params || {{}});
+    }}
+
     const IRF_LABELS_BY_LANG = {{
       ro: {json.dumps(IRF_LABELS, ensure_ascii=False)},
       en: {json.dumps(IRF_LABELS_EN, ensure_ascii=False)}
@@ -867,8 +991,14 @@ def _build_site_html(bundle: dict[str, Any]) -> str:
       updateSimulator();
     }}
 
-    document.getElementById("btnLangRo").addEventListener("click", () => setLanguage("ro"));
-    document.getElementById("btnLangEn").addEventListener("click", () => setLanguage("en"));
+    document.getElementById("btnLangRo").addEventListener("click", () => {{
+      setLanguage("ro");
+      trackEvent("language_switch", {{ language: "ro" }});
+    }});
+    document.getElementById("btnLangEn").addEventListener("click", () => {{
+      setLanguage("en");
+      trackEvent("language_switch", {{ language: "en" }});
+    }});
 
     document.querySelectorAll("#dashTabs button").forEach(btn => {{
       btn.addEventListener("click", () => {{
@@ -878,31 +1008,60 @@ def _build_site_html(bundle: dict[str, Any]) -> str:
         const target = btn.getAttribute("data-tab");
         document.getElementById(target).classList.add("active");
         renderActiveTab(target);
+        trackEvent("dashboard_tab_view", {{ tab_id: target, language: currentLang }});
       }});
     }});
 
     document.getElementById("irfSelect").addEventListener("change", (e) => {{
       const pack = CHARTS_BY_LANG[currentLang] || CHARTS_BY_LANG.ro;
       renderPlot("fig_irf_box", pack.irf[e.target.value]);
+      trackEvent("irf_shock_select", {{ shock: e.target.value, language: currentLang }});
     }});
     document.getElementById("fppSelect").addEventListener("change", (e) => {{
       const pack = CHARTS_BY_LANG[currentLang] || CHARTS_BY_LANG.ro;
       renderPlot("fig_fpp_box", pack.fpp[e.target.value]);
+      trackEvent("fpp_sector_select", {{ scenario: e.target.value, language: currentLang }});
     }});
 
-    ["slCons", "slFx", "slEa", "slRisk"].forEach(id => document.getElementById(id).addEventListener("input", updateSimulator));
+    let simTrackTimer = null;
+    ["slCons", "slFx", "slEa", "slRisk"].forEach(id => document.getElementById(id).addEventListener("input", () => {{
+      updateSimulator();
+      clearTimeout(simTrackTimer);
+      simTrackTimer = setTimeout(() => {{
+        trackEvent("simulator_adjust", {{
+          cons: Number(document.getElementById("slCons").value),
+          fx: Number(document.getElementById("slFx").value),
+          ea: Number(document.getElementById("slEa").value),
+          risk: Number(document.getElementById("slRisk").value),
+          language: currentLang
+        }});
+      }}, 800);
+    }}));
     document.getElementById("btnBase").addEventListener("click", () => {{
       slCons.value = 0; slFx.value = 0; slEa.value = 0; slRisk.value = 0; updateSimulator();
+      trackEvent("simulator_preset", {{ preset: "baseline", language: currentLang }});
     }});
     document.getElementById("btnEdp").addEventListener("click", () => {{
       slCons.value = 1.05; slFx.value = 0; slEa.value = 0; slRisk.value = -50; updateSimulator();
+      trackEvent("simulator_preset", {{ preset: "edp", language: currentLang }});
     }});
     document.getElementById("btnAdv").addEventListener("click", () => {{
       slCons.value = 0; slFx.value = 10.0; slEa.value = -1.5; slRisk.value = 150; updateSimulator();
+      trackEvent("simulator_preset", {{ preset: "adverse", language: currentLang }});
+    }});
+
+    document.querySelectorAll('a[href^="downloads/"]').forEach(link => {{
+      link.addEventListener("click", () => {{
+        const href = link.getAttribute("href") || "";
+        const fname = href.split("/").pop() || href;
+        const ext = fname.includes(".") ? fname.split(".").pop() : "";
+        trackEvent("file_download", {{ file_name: fname, file_extension: ext, language: currentLang }});
+      }});
     }});
 
     document.getElementById("btnCopyBib").addEventListener("click", () => {{
       const txt = document.getElementById("bibText").textContent;
+      trackEvent("bibtex_copy", {{ language: currentLang }});
       if (navigator.clipboard && navigator.clipboard.writeText) {{
         navigator.clipboard.writeText(txt).then(() => {{
           document.getElementById("copyStatus").textContent = currentLang === "en"
@@ -915,6 +1074,22 @@ def _build_site_html(bundle: dict[str, Any]) -> str:
           : "Selectați manual blocul BibTeX de mai sus.";
       }}
     }});
+
+    document.getElementById("btnCookieAccept").addEventListener("click", () => applyGaConsent("granted", true));
+    document.getElementById("btnCookieDecline").addEventListener("click", () => applyGaConsent("denied", true));
+    document.getElementById("btnCookieSettings").addEventListener("click", () => {{
+      const banner = document.getElementById("cookieBanner");
+      if (banner) banner.classList.remove("hidden");
+    }});
+
+    let savedGaConsent = null;
+    try {{ savedGaConsent = localStorage.getItem(GA_CONSENT_KEY); }} catch (e) {{}}
+    if (savedGaConsent === "granted" || savedGaConsent === "denied") {{
+      applyGaConsent(savedGaConsent, false);
+    }} else {{
+      const banner = document.getElementById("cookieBanner");
+      if (banner) banner.classList.remove("hidden");
+    }}
 
     const urlLang = new URLSearchParams(window.location.search).get("lang");
     let initLang = "ro";
@@ -930,7 +1105,7 @@ def _build_site_html(bundle: dict[str, Any]) -> str:
 """
 
 
-def build_github_site(docs_dir: Path = DOCS_DIR) -> Path:
+def build_github_site(docs_dir: Path = DOCS_DIR, ga4_id: str | None = None) -> Path:
     """Generează structura completă a website-ului GitHub Pages bilingv în docs/."""
     bundle = load_phase5_bundle()
     assets_dir = docs_dir / "assets"
@@ -1003,10 +1178,22 @@ def build_github_site(docs_dir: Path = DOCS_DIR) -> Path:
             shutil.copy2(src, downloads_dir / fname)
 
     index_path = docs_dir / "index.html"
-    index_path.write_text(_build_site_html(bundle), encoding="utf-8")
+    index_path.write_text(_build_site_html(bundle, ga4_id=ga4_id), encoding="utf-8")
     return index_path
 
 
 if __name__ == "__main__":
-    p = build_github_site()
-    print(f"Website bilingv RO/EN generat în: {p.parent} (index.html = {p.stat().st_size / 1024:.1f} KB)")
+    parser = argparse.ArgumentParser(description="Build RO-FPP/QPM GitHub Pages static site.")
+    parser.add_argument(
+        "--ga4-id",
+        default=None,
+        help="Optional GA4 Measurement ID override (e.g. G-ABC123DEF4).",
+    )
+    args = parser.parse_args()
+    resolved = resolve_ga4_id(args.ga4_id)
+    p = build_github_site(ga4_id=resolved)
+    ga_status = "activ" if resolved != GA4_PLACEHOLDER_ID else "placeholder configurabil"
+    print(
+        f"Website bilingv RO/EN generat în: {p.parent} "
+        f"(index.html = {p.stat().st_size / 1024:.1f} KB | GA4 = {resolved} [{ga_status}])"
+    )

@@ -362,10 +362,72 @@
   <footer>
     <b><span class="ro">RO-FPP / QPM România</span><span class="en">RO-FPP / QPM Romania</span></b> &bull; <span class="ro">Autor:</span><span class="en">Author:</span> Adrian Codirlașu (<a href="https://github.com/adicodirlasu" target="_blank" rel="noopener">@adicodirlasu</a>) &bull;
     <span class="ro">Date oficiale: Eurostat, BCE SDMX, BNR, MFP</span><span class="en">Official Data: Eurostat, ECB SDMX, NBR, MoF</span> &bull;
-    <a href="https://github.com/adicodirlasu/ro-macro-model" target="_blank" rel="noopener"><span class="ro">Repository GitHub</span><span class="en">GitHub Repository</span></a>
+    <a href="https://github.com/adicodirlasu/ro-macro-model" target="_blank" rel="noopener"><span class="ro">Repository GitHub</span><span class="en">GitHub Repository</span></a> &bull;
+    <button type="button" class="footer-btn" id="btnCookieSettings"><span class="ro">Setări cookies</span><span class="en">Cookie settings</span></button>
   </footer>
 
+  <div id="cookieBanner" class="cookie-banner hidden" role="dialog" aria-live="polite" aria-label="Cookie consent">
+    <div class="cookie-text">
+      <b><span class="ro">Monitorizare trafic (Google Analytics 4)</span><span class="en">Traffic Analytics (Google Analytics 4)</span></b><br />
+      <span class="ro">Folosim Google Analytics 4 (cu anonimizare IP și Consent Mode v2) pentru a măsura traficul și descărcările modelului. Nu colectăm date analitice fără acordul dvs.</span><span class="en">We use Google Analytics 4 (with IP anonymization and Consent Mode v2) to measure traffic and model downloads. No analytics data is collected without your consent.</span>
+    </div>
+    <div class="cookie-actions">
+      <button type="button" class="cookie-btn accept" id="btnCookieAccept"><span class="ro">Acceptă Analytics</span><span class="en">Accept Analytics</span></button>
+      <button type="button" class="cookie-btn decline" id="btnCookieDecline"><span class="ro">Refuză</span><span class="en">Decline</span></button>
+    </div>
+  </div>
+
   <script>
+    const GA4_MEASUREMENT_ID = "G-XXXXXXXXXX";
+    const GA4_PLACEHOLDER = "G-XXXXXXXXXX";
+    const GA_CONSENT_KEY = "ro_macro_ga_consent";
+
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+    gtag("consent", "default", {
+      analytics_storage: "denied",
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied",
+      wait_for_update: 500
+    });
+
+    let gaScriptLoaded = false;
+    let gaConsentState = null;
+
+    function isGa4Configured() {
+      return /^G-[A-Z0-9]{4,20}$/.test(GA4_MEASUREMENT_ID) && GA4_MEASUREMENT_ID !== GA4_PLACEHOLDER;
+    }
+
+    function loadGa4Script() {
+      if (gaScriptLoaded || !isGa4Configured()) return;
+      gaScriptLoaded = true;
+      const s = document.createElement("script");
+      s.async = true;
+      s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GA4_MEASUREMENT_ID);
+      document.head.appendChild(s);
+      gtag("js", new Date());
+      gtag("config", GA4_MEASUREMENT_ID, { anonymize_ip: true, send_page_view: true });
+    }
+
+    function applyGaConsent(choice, persist) {
+      gaConsentState = choice === "granted" ? "granted" : "denied";
+      if (persist) {
+        try { localStorage.setItem(GA_CONSENT_KEY, gaConsentState); } catch (e) {}
+      }
+      gtag("consent", "update", { analytics_storage: gaConsentState });
+      if (gaConsentState === "granted") {
+        loadGa4Script();
+      }
+      const banner = document.getElementById("cookieBanner");
+      if (banner) banner.classList.add("hidden");
+    }
+
+    function trackEvent(eventName, params) {
+      if (gaConsentState !== "granted" || !isGa4Configured()) return;
+      gtag("event", eventName, params || {});
+    }
+
     const IRF_LABELS_BY_LANG = {
       ro: {"monetary_plus_100bps": "Șoc Politică Monetară (+100 bps BNR)", "fiscal_consolidation_minus_1pp": "Consolidare Fiscală (-1 pp PIB impuls)", "fx_depreciation_plus_5pct": "Șoc Depreciere EUR/RON (+5% UIP)", "ea20_recession_minus_1pp": "Recesiune Zona Euro (-1 pp Output Gap UE)", "energy_vat_supply_shock": "Șoc Ofertă Energie / TVA (+2 pp inflație)"},
       en: {"monetary_plus_100bps": "Monetary Policy Shock (+100 bps NBR)", "fiscal_consolidation_minus_1pp": "Fiscal Consolidation (-1 pp GDP impulse)", "fx_depreciation_plus_5pct": "EUR/RON Depreciation Shock (+5% UIP)", "ea20_recession_minus_1pp": "Euro Area Recession (-1 pp EA20 Output Gap)", "energy_vat_supply_shock": "Energy / VAT Supply Shock (+2 pp inflation)"}
@@ -520,8 +582,14 @@
       updateSimulator();
     }
 
-    document.getElementById("btnLangRo").addEventListener("click", () => setLanguage("ro"));
-    document.getElementById("btnLangEn").addEventListener("click", () => setLanguage("en"));
+    document.getElementById("btnLangRo").addEventListener("click", () => {
+      setLanguage("ro");
+      trackEvent("language_switch", { language: "ro" });
+    });
+    document.getElementById("btnLangEn").addEventListener("click", () => {
+      setLanguage("en");
+      trackEvent("language_switch", { language: "en" });
+    });
 
     document.querySelectorAll("#dashTabs button").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -531,31 +599,60 @@
         const target = btn.getAttribute("data-tab");
         document.getElementById(target).classList.add("active");
         renderActiveTab(target);
+        trackEvent("dashboard_tab_view", { tab_id: target, language: currentLang });
       });
     });
 
     document.getElementById("irfSelect").addEventListener("change", (e) => {
       const pack = CHARTS_BY_LANG[currentLang] || CHARTS_BY_LANG.ro;
       renderPlot("fig_irf_box", pack.irf[e.target.value]);
+      trackEvent("irf_shock_select", { shock: e.target.value, language: currentLang });
     });
     document.getElementById("fppSelect").addEventListener("change", (e) => {
       const pack = CHARTS_BY_LANG[currentLang] || CHARTS_BY_LANG.ro;
       renderPlot("fig_fpp_box", pack.fpp[e.target.value]);
+      trackEvent("fpp_sector_select", { scenario: e.target.value, language: currentLang });
     });
 
-    ["slCons", "slFx", "slEa", "slRisk"].forEach(id => document.getElementById(id).addEventListener("input", updateSimulator));
+    let simTrackTimer = null;
+    ["slCons", "slFx", "slEa", "slRisk"].forEach(id => document.getElementById(id).addEventListener("input", () => {
+      updateSimulator();
+      clearTimeout(simTrackTimer);
+      simTrackTimer = setTimeout(() => {
+        trackEvent("simulator_adjust", {
+          cons: Number(document.getElementById("slCons").value),
+          fx: Number(document.getElementById("slFx").value),
+          ea: Number(document.getElementById("slEa").value),
+          risk: Number(document.getElementById("slRisk").value),
+          language: currentLang
+        });
+      }, 800);
+    }));
     document.getElementById("btnBase").addEventListener("click", () => {
       slCons.value = 0; slFx.value = 0; slEa.value = 0; slRisk.value = 0; updateSimulator();
+      trackEvent("simulator_preset", { preset: "baseline", language: currentLang });
     });
     document.getElementById("btnEdp").addEventListener("click", () => {
       slCons.value = 1.05; slFx.value = 0; slEa.value = 0; slRisk.value = -50; updateSimulator();
+      trackEvent("simulator_preset", { preset: "edp", language: currentLang });
     });
     document.getElementById("btnAdv").addEventListener("click", () => {
       slCons.value = 0; slFx.value = 10.0; slEa.value = -1.5; slRisk.value = 150; updateSimulator();
+      trackEvent("simulator_preset", { preset: "adverse", language: currentLang });
+    });
+
+    document.querySelectorAll('a[href^="downloads/"]').forEach(link => {
+      link.addEventListener("click", () => {
+        const href = link.getAttribute("href") || "";
+        const fname = href.split("/").pop() || href;
+        const ext = fname.includes(".") ? fname.split(".").pop() : "";
+        trackEvent("file_download", { file_name: fname, file_extension: ext, language: currentLang });
+      });
     });
 
     document.getElementById("btnCopyBib").addEventListener("click", () => {
       const txt = document.getElementById("bibText").textContent;
+      trackEvent("bibtex_copy", { language: currentLang });
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(txt).then(() => {
           document.getElementById("copyStatus").textContent = currentLang === "en"
@@ -568,6 +665,22 @@
           : "Selectați manual blocul BibTeX de mai sus.";
       }
     });
+
+    document.getElementById("btnCookieAccept").addEventListener("click", () => applyGaConsent("granted", true));
+    document.getElementById("btnCookieDecline").addEventListener("click", () => applyGaConsent("denied", true));
+    document.getElementById("btnCookieSettings").addEventListener("click", () => {
+      const banner = document.getElementById("cookieBanner");
+      if (banner) banner.classList.remove("hidden");
+    });
+
+    let savedGaConsent = null;
+    try { savedGaConsent = localStorage.getItem(GA_CONSENT_KEY); } catch (e) {}
+    if (savedGaConsent === "granted" || savedGaConsent === "denied") {
+      applyGaConsent(savedGaConsent, false);
+    } else {
+      const banner = document.getElementById("cookieBanner");
+      if (banner) banner.classList.remove("hidden");
+    }
 
     const urlLang = new URLSearchParams(window.location.search).get("lang");
     let initLang = "ro";

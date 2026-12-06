@@ -163,13 +163,17 @@ python3 -m unittest discover -s tests -v
 
 ## Website GitHub Pages (`docs/` → `adicodirlasu/ro-macro-model`)
 
-Portalul web static al modelului este generat în `docs/` prin `src/reports/build_github_site.py` și configurat pentru publicare automată prin GitHub Actions (`.github/workflows/pages.yml`):
-- **URL țintă GitHub Pages:** `https://adicodirlasu.github.io/ro-macro-model/`
+Portalul web static bilingv (`RO | EN`) al modelului este generat în `docs/` prin `src/reports/build_github_site.py` și publicat automat la:
+- **URL GitHub Pages:** `https://adicodirlasu.github.io/ro-macro-model/`
 - **Conținut (`docs/index.html`):** Sumar Executiv KPI, Dashboard Interactiv Plotly offline pe 5 tab-uri, Simulator Interactiv de Politici cu slidere, Metodologie & Rezultate ECM, descărcare directă pentru Research Paper PDF, Raport Executiv PDF, Prezentare PPTX și Workbook Excel (`docs/downloads/`), plus casetă de citare BibTeX.
+- **Monitorizare Trafic (Google Analytics 4 + Consent Mode v2):** Configurat în [`config/site_config.yaml`](config/site_config.yaml) cu banner GDPR bilingv (`RO | EN`), `analytics_storage: "denied"` implicit până la acordul vizitatorului, anonimizare IP și 8 evenimente dedicate (`file_download`, `language_switch`, `dashboard_tab_view`, `irf_shock_select`, `fpp_sector_select`, `simulator_preset`, `simulator_adjust`, `bibtex_copy`).
 
 ```bash
-# Regenerare website static GitHub Pages în docs/
+# Regenerare website static GitHub Pages în docs/ (citind config/site_config.yaml)
 python3 -m src.reports.build_github_site
+
+# Sau activare directă cu Measurement ID-ul dvs. GA4 real:
+python3 -m src.reports.build_github_site --ga4-id G-XXXXXXXXXX
 ```
 
 

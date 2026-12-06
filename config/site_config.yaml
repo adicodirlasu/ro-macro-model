@@ -1,0 +1,11 @@
+# Configurare website static GitHub Pages — Model Macroeconomic România (RO-FPP/QPM)
+site:
+  url: "https://adicodirlasu.github.io/ro-macro-model/"
+  author: "Adrian Codirlașu"
+
+analytics:
+  # Înlocuiți cu Measurement ID-ul dvs. GA4 (ex. G-ABC123DEF4) din https://analytics.google.com/
+  # și regenerați site-ul cu: python3 -m src.reports.build_github_site
+  ga4_measurement_id: "G-XXXXXXXXXX"
+  anonymize_ip: true
+  require_cookie_consent: true

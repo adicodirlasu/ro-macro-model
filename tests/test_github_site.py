@@ -30,6 +30,7 @@ class TestGithubSite(unittest.TestCase):
             DOCS_DIR / "images" / "phase4_srdsf_fan_charts.png",
             PROJECT_ROOT / ".github" / "workflows" / "pages.yml",
             PROJECT_ROOT / ".gitignore",
+            PROJECT_ROOT / "config" / "site_config.yaml",
         ]
         for p in required_files:
             self.assertTrue(p.exists(), f"Lipsește fișierul necesar pentru GitHub Pages: {p}")
@@ -71,6 +72,43 @@ class TestGithubSite(unittest.TestCase):
         wf = (PROJECT_ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
         self.assertIn('path: "./docs"', wf)
         self.assertIn("deploy-pages", wf)
+
+    def test_ga4_consent_mode_and_events(self) -> None:
+        from src.reports.build_github_site import resolve_ga4_id, validate_ga4_id
+
+        resolved_id = resolve_ga4_id()
+        self.assertRegex(resolved_id, r"^G-[A-Z0-9]{4,20}$")
+        self.assertEqual(validate_ga4_id(" g-abc123def4 "), "G-ABC123DEF4")
+
+        for bad_id in ("", "UA-12345-1", "G-12", "G-123<script>", "G-ABC DEF"):
+            with self.assertRaises(ValueError):
+                validate_ga4_id(bad_id)
+
+        html_text = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn('<script src="http', html_text)
+        self.assertNotIn("innerHTML", html_text)
+        self.assertNotIn("outerHTML", html_text)
+        self.assertNotIn("document.write", html_text)
+        self.assertNotIn("insertAdjacentHTML", html_text)
+
+        for token in (
+            "GA4_MEASUREMENT_ID",
+            "analytics_storage",
+            "googletagmanager.com/gtag/js",
+            "cookieBanner",
+            "btnCookieAccept",
+            "btnCookieDecline",
+            "btnCookieSettings",
+            "file_download",
+            "language_switch",
+            "dashboard_tab_view",
+            "irf_shock_select",
+            "fpp_sector_select",
+            "simulator_preset",
+            "simulator_adjust",
+            "bibtex_copy",
+        ):
+            self.assertIn(token, html_text)
 
 
 if __name__ == "__main__":
