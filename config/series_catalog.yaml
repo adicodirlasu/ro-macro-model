@@ -1,0 +1,172 @@
+# Catalogul Seriilor Statistice — Model Macroeconomic România (RO-FPP/QPM)
+project: RO-FPP-QPM
+country: RO
+start_period: "2005-01-01"
+currency_local: RON
+currency_external: EUR
+
+eurostat:
+  base_url: "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
+  datasets:
+    namq_10_gdp:
+      sector: real
+      description: "PIB trimestrial și componente pe utilizări (RO și EA20)"
+      params:
+        lang: EN
+        geo: [RO, EA20]
+        na_item: [B1GQ, P31_S14_S15, P3_S13, P5G, P51G, P6, P7]
+        s_adj: [SCA, NSA]
+        unit: [CP_MNAC, CLV20_MNAC, CLV15_MNAC, CLV10_MNAC]
+    namq_10_a10:
+      sector: real
+      description: "VAB trimestrial pe ramuri CAEN (izolare Agricultură vs Non-Agri)"
+      params:
+        lang: EN
+        geo: [RO]
+        s_adj: [SCA, NSA]
+        na_item: [B1G]
+        nace_r2: [TOTAL, A, B-E, F]
+        unit: [CP_MNAC, CLV20_MNAC, CLV15_MNAC, CLV10_MNAC]
+    namq_10_lp_ulc:
+      sector: real
+      description: "Cost unitar cu forța de muncă (ULC)"
+      params:
+        lang: EN
+        geo: [RO]
+        s_adj: [SCA]
+        na_item: [NULC_PER]
+    une_rt_q:
+      sector: real
+      description: "Rata șomajului BIM trimestrial (ajustată sezonier)"
+      params:
+        lang: EN
+        geo: [RO]
+        s_adj: [SA]
+        age: [Y15-74]
+        sex: [T]
+        unit: [PC_ACT]
+    prc_hicp_midx:
+      sector: prices
+      description: "IAPC / HICP lunar (Headline, Core, Alimente, Energie, Servicii)"
+      params:
+        lang: EN
+        geo: [RO, EA20]
+        coicop: [CP00, TOT_X_NRG_FOOD, FOOD, NRG, SERV, IGD]
+        unit: [I15]
+    sts_inpp_m:
+      sector: prices
+      description: "Indicele Prețurilor Producției Industriale (IPPI total industrie)"
+      params:
+        lang: EN
+        geo: [RO]
+        s_adj: [NSA]
+        nace_r2: [B-E36]
+        indic_bt: [PRC_PRR]
+        unit: [I21, I15]
+    gov_10q_ggnfa:
+      sector: fiscal
+      description: "Conturi nefinanciare Administrație Publică S.13 (SEC 2010)"
+      params:
+        lang: EN
+        geo: [RO]
+        sector: [S13]
+        s_adj: [NSA]
+        unit: [MIO_NAC, PC_GDP]
+        na_item: [TR, TE, B9, D41PAY, D1PAY, D62PAY, P51G, D2REC, D5REC, D61REC]
+    gov_10q_ggdebt:
+      sector: fiscal
+      description: "Datoria publică brută Maastricht S.13"
+      params:
+        lang: EN
+        geo: [RO]
+        sector: [S13]
+        na_item: [GD]
+        unit: [MIO_NAC, PC_GDP]
+    gov_10dd_dcur:
+      sector: fiscal
+      description: "Datoria publică brută pe valute (RON vs. Valută FOR/EUR/USD)"
+      params:
+        lang: EN
+        geo: [RO]
+        sector: [S13]
+        na_item: [GD]
+        unit: [MIO_NAC, PC_GDP]
+    irt_st_m:
+      sector: monetary
+      description: "Rate dobânzi pe piața monetară lunar (ROBOR ON/3M și EURIBOR 3M)"
+      params:
+        lang: EN
+        geo: [RO, EA]
+        int_rt: [IRT_DTD, IRT_M3]
+    irt_st_q:
+      sector: monetary
+      description: "Rate dobânzi pe piața monetară la 3 luni (ROBOR 3M și EURIBOR 3M)"
+      params:
+        lang: EN
+        geo: [RO, EA]
+        int_rt: [IRT_M3]
+    irt_lt_mcby_m:
+      sector: monetary
+      description: "Randamente titluri de stat pe termen lung 10Y (RO și DE)"
+      params:
+        lang: EN
+        geo: [RO, DE]
+        int_rt: [MCBY]
+    ert_eff_ic_q:
+      sector: external
+      description: "Rate de schimb efective nominale și reale (NEER / REER)"
+      params:
+        lang: EN
+        geo: [RO]
+    bop_c6_q:
+      sector: external
+      description: "Balanța de Plăți trimestrială (BPM6)"
+      params:
+        lang: EN
+        geo: [RO]
+        partner: [WRL_REST]
+        currency: [MIO_EUR]
+        stk_flow: [BAL]
+        bop_item: [CA, G, S, IN1, IN2, KA, FA]
+    bop_iip6_q:
+      sector: external
+      description: "Poziția Investițională Internațională (IIP) — Active, Pasive și Rezerve"
+      params:
+        lang: EN
+        freq: [Q]
+        geo: [RO]
+        partner: [WRL_REST]
+        currency: [MIO_EUR]
+        sector10: [S1]
+        sectpart: [S1]
+        stk_flow: [A_LE, L_LE, N_LE]
+        bop_item: [FA, FA__D__F, FA__P__F, FA__O__F, FA__R__F]
+
+ecb:
+  base_url: "https://data-api.ecb.europa.eu/service/data"
+  start_period: "2005-01"
+  series:
+    eur_ron_avg_m:
+      flow: EXR
+      key: "M.RON.EUR.SP00.A"
+      description: "Curs EUR/RON medie lunară"
+    eur_ron_eop_m:
+      flow: EXR
+      key: "M.RON.EUR.SP00.E"
+      description: "Curs EUR/RON sfârșit de perioadă"
+    eur_usd_avg_m:
+      flow: EXR
+      key: "M.USD.EUR.SP00.A"
+      description: "Curs EUR/USD medie lunară (pentru derivare USD/RON)"
+    euribor_3m_m:
+      flow: FM
+      key: "M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA"
+      description: "EURIBOR 3M medie lunară"
+    ecb_dfr_d:
+      flow: FM
+      key: "D.U2.EUR.4F.KR.DFR.LEV"
+      description: "Rata facilității de depozit BCE (zilnic)"
+
+manual_templates:
+  bnr_manual_series: "data/manual/bnr_manual_series.csv"
+  mfp_manual_series: "data/manual/mfp_manual_series.csv"

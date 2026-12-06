@@ -1,0 +1,32 @@
+[
+  {
+    "scenario": "baseline",
+    "outer_converged": true,
+    "outer_iterations": 15,
+    "max_outer_diff": 0.00016130775147438214,
+    "interlayer_max_diff_infl_pp": 0.0001971539184708604,
+    "interlayer_max_diff_fx": 4.572903556887553e-05,
+    "interlayer_max_diff_gdp_pp": 1.4189745404458165e-05,
+    "all_zero_checks_pass": true
+  },
+  {
+    "scenario": "edp_adjustment",
+    "outer_converged": true,
+    "outer_iterations": 14,
+    "max_outer_diff": 0.00010969938383276201,
+    "interlayer_max_diff_infl_pp": 0.0001340770246844869,
+    "interlayer_max_diff_fx": 3.463748510768028e-05,
+    "interlayer_max_diff_gdp_pp": 2.7414036196660163e-05,
+    "all_zero_checks_pass": true
+  },
+  {
+    "scenario": "adverse_fx_rates",
+    "outer_converged": true,
+    "outer_iterations": 17,
+    "max_outer_diff": 0.00015205874291357446,
+    "interlayer_max_diff_infl_pp": 0.00018584957467382424,
+    "interlayer_max_diff_fx": 7.265429984570915e-05,
+    "interlayer_max_diff_gdp_pp": 4.009558504365629e-05,
+    "all_zero_checks_pass": true
+  }
+]

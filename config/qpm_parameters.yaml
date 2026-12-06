@@ -1,0 +1,66 @@
+# Parametri Structurali QPM pentru România (Faza 3 — Stratul 2 Trimestrial)
+# Aliniat la FMI QPM (Berg, Karam, Laxton 2006) și BNR MAPM.
+
+steady_state:
+  pi_target_pct: 2.50       # Ținta multianuală a BNR (2.5% ± 1 pp)
+  r_bar_pct: 1.75           # Rata reală neutră a dobânzii (%)
+  pot_growth_pct: 2.50      # Creștere potențială pe termen lung (%)
+  dz_bs_ann_pct: -1.00      # Trend apreciere reală Balassa-Samuelson (-1.0%/an = apreciere reală a leului)
+  prem_bar_pct: 2.80        # Prima de risc suveran de echilibru (pp)
+  i_star_pct: 2.50          # Rata nominală neutră Zona Euro (%)
+  pi_star_pct: 2.00         # Ținta de inflație BCE (%)
+
+is_curve:
+  a1: 0.60                  # Persistență output gap
+  a2: 0.15                  # Componentă forward-looking
+  a3: 0.14                  # Sensibilitate la Indicele Condițiilor Monetare Reale (RMC)
+  a31: 0.65                 # Pondere dobândă reală vs curs real (1 - a31) în RMC
+  omega_r: 0.55             # Pondere ROBOR 3M vs IRCC (1 - omega_r) în rata efectivă
+  a4: 0.32                  # Elasticitate la output gap Zona Euro
+  a5: 0.45                  # Sensibilitate la impulsul fiscal trimestrial (pp PIB)
+
+inflation_block:
+  weights:
+    core: 0.60
+    food: 0.28
+    energy: 0.12
+  phillips_core:
+    b1: 0.52                # Inerție (1 - b1 = ancorare anticipații forward)
+    b2: 0.20                # Panta costurilor marginale reale
+    b21: 0.45               # Pondere output gap în costul marginal
+    b22: 0.35               # Pondere ULC gap în costul marginal
+    b23: 0.20               # Pondere curs real / inflație importată în costul marginal
+    b3: 0.04                # Efect runda a II-a din șocul de energie
+  food:
+    rho_food: 0.45
+  energy:
+    rho_nrg: 0.35
+    pass_fx_nrg: 0.35
+
+ulc_block:
+  rho_ulc: 0.65
+  lambda_ulc: 0.35
+
+monetary_policy:
+  rho_i: 0.78               # Netezire rată politică monetară BNR
+  gamma_pi: 1.75            # Reacție la deviația inflației anticipate E[pi_4q(t+4)] - pi*
+  gamma_y: 0.35             # Reacție la output gap
+  gamma_e: 0.15             # Sensibilitate moderată la deprecierea excesivă a cursului (flotare controlată)
+  robor_spread_lead: 0.20   # Anticiparea modificării ratei BNR în ROBOR 3M
+  ircc_w_lag2: 0.85         # Decalaj legal OUG 19/2019 (T-2)
+  ircc_w_lag1: 0.15         # Componentă T-1
+
+uip_exchange_rate:
+  phi_e: 0.55               # Componentă forward-looking în UIP reală
+  theta_d: 0.065            # Sensibilitate primă de risc (pp) per 1 pp datorie > 60% PIB
+  theta_def: 0.25           # Sensibilitate primă de risc (pp) per 1 pp deficit > 3% PIB
+  theta_ca: 0.15            # Sensibilitate primă de risc (pp) per 1 pp cont curent > 4% PIB
+
+potential_gdp:
+  alpha_capital: 0.38
+  delta_quarterly: 0.0135
+  beta_okun: 0.30
+  kappa_phillips: 0.18
+  mvf_rho_g: 0.80
+  mvf_phi1: 1.10
+  mvf_phi2: -0.35

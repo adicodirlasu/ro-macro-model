@@ -1,0 +1,116 @@
+[
+  {
+    "scenario": "baseline",
+    "label": "Baseline (Politici legiferate post-2026)",
+    "all_converged": true,
+    "max_iterations": 19,
+    "convergence_per_year": [
+      {
+        "year": 2026,
+        "converged": true,
+        "iterations": 19
+      },
+      {
+        "year": 2027,
+        "converged": true,
+        "iterations": 16
+      },
+      {
+        "year": 2028,
+        "converged": true,
+        "iterations": 18
+      },
+      {
+        "year": 2029,
+        "converged": true,
+        "iterations": 18
+      },
+      {
+        "year": 2030,
+        "converged": true,
+        "iterations": 18
+      },
+      {
+        "year": 2031,
+        "converged": true,
+        "iterations": 18
+      }
+    ]
+  },
+  {
+    "scenario": "edp_adjustment",
+    "label": "Program Consolidare EDP (<3% PIB)",
+    "all_converged": true,
+    "max_iterations": 19,
+    "convergence_per_year": [
+      {
+        "year": 2026,
+        "converged": true,
+        "iterations": 19
+      },
+      {
+        "year": 2027,
+        "converged": true,
+        "iterations": 19
+      },
+      {
+        "year": 2028,
+        "converged": true,
+        "iterations": 19
+      },
+      {
+        "year": 2029,
+        "converged": true,
+        "iterations": 19
+      },
+      {
+        "year": 2030,
+        "converged": true,
+        "iterations": 15
+      },
+      {
+        "year": 2031,
+        "converged": true,
+        "iterations": 15
+      }
+    ]
+  },
+  {
+    "scenario": "adverse_fx_rates",
+    "label": "Stres Advers (Recesiune UE + FX +10% + Prima Risc +150 bps)",
+    "all_converged": true,
+    "max_iterations": 19,
+    "convergence_per_year": [
+      {
+        "year": 2026,
+        "converged": true,
+        "iterations": 19
+      },
+      {
+        "year": 2027,
+        "converged": true,
+        "iterations": 19
+      },
+      {
+        "year": 2028,
+        "converged": true,
+        "iterations": 19
+      },
+      {
+        "year": 2029,
+        "converged": true,
+        "iterations": 16
+      },
+      {
+        "year": 2030,
+        "converged": true,
+        "iterations": 18
+      },
+      {
+        "year": 2031,
+        "converged": true,
+        "iterations": 18
+      }
+    ]
+  }
+]
