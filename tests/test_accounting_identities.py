@@ -25,13 +25,16 @@ class TestMasterDatabaseAndIdentities(unittest.TestCase):
         self.assertGreater(WORKBOOK_PATH.stat().st_size, 10_000)
 
     def test_temporal_coverage_and_key_series(self) -> None:
+        from src.models.horizon import detect_last_complete_year
+
         q_df = pd.read_csv(PROCESSED_DIR / "ro_macro_quarterly.csv", index_col=0)
         a_df = pd.read_csv(PROCESSED_DIR / "ro_macro_annual.csv", index_col=0)
+        anchor_year = detect_last_complete_year(a_df)
 
         self.assertIn("2010Q1", q_df.index)
-        self.assertIn("2025Q4", q_df.index)
+        self.assertIn(f"{anchor_year}Q4", q_df.index)
         self.assertIn(2010, a_df.index)
-        self.assertIn(2025, a_df.index)
+        self.assertGreaterEqual(anchor_year, 2025)
 
         required_cols = [
             "gdp_nom_nsa_mln_ron",
@@ -47,9 +50,9 @@ class TestMasterDatabaseAndIdentities(unittest.TestCase):
         ]
         for col in required_cols:
             self.assertIn(col, a_df.columns)
-            # Anii 2010–2025 nu trebuie să aibă valori lipsă pe seriile principale
-            sub = a_df.loc[2010:2025, col]
-            self.assertFalse(sub.isna().any(), f"Valori lipsă detectate în {col} pentru 2010–2025")
+            # Anii 2010–anchor_year nu trebuie să aibă valori lipsă pe seriile principale
+            sub = a_df.loc[2010:anchor_year, col]
+            self.assertFalse(sub.isna().any(), f"Valori lipsă detectate în {col} pentru 2010–{anchor_year}")
 
     def test_all_zero_checks_pass(self) -> None:
         zc = pd.read_csv(PROCESSED_DIR / "zero_checks_historical.csv")

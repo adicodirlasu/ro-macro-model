@@ -9,6 +9,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from src.models.horizon import detect_last_complete_year
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
@@ -78,8 +80,11 @@ def _write_table_sheet(
 
 
 def export_projections_workbook() -> Path:
-    """Generează outputs/RO_FPP_Projections_2026_2031.xlsx cu 8 foi formatate."""
-    a_hist = pd.read_csv(PROCESSED_DIR / "ro_macro_annual.csv", index_col=0).loc[2021:2025].copy()
+    """Generează outputs/RO_FPP_Projections_<h_start>_<h_end>.xlsx cu 8 foi formatate."""
+    a_full = pd.read_csv(PROCESSED_DIR / "ro_macro_annual.csv", index_col=0)
+    anchor_year = detect_last_complete_year(a_full)
+    hist_start = max(int(a_full.index.min()), anchor_year - 4)
+    a_hist = a_full.loc[hist_start:anchor_year].copy()
     a_hist["inflation_ro_pct"] = a_hist["hicp_ro_all_yoy_pct"]
     a_hist["period_type"] = "Istoric"
 
@@ -91,6 +96,10 @@ def export_projections_workbook() -> Path:
     for df in scens.values():
         df["period_type"] = "Prognoză FPP"
 
+    proj_years = sorted(int(y) for y in scens["baseline"].index)
+    h_start, h_end = proj_years[0], proj_years[-1]
+    out_xlsx = OUTPUT_DIR / f"RO_FPP_Projections_{h_start}_{h_end}.xlsx"
+
     zc_df = pd.read_csv(OUTPUT_DIR / "fpp_zero_checks_forecast.csv")
     summary_df = pd.read_csv(OUTPUT_DIR / "fpp_scenarios_summary.csv")
 
@@ -99,7 +108,7 @@ def export_projections_workbook() -> Path:
 
     # 1. Comparație Scenarii (pivot pe indicatori cheie)
     comp_rows = []
-    for yr in range(2026, 2032):
+    for yr in proj_years:
         row = {"An": yr}
         for sc_key, sc_label in [("baseline", "Base"), ("edp_adjustment", "EDP"), ("adverse_fx_rates", "Advers")]:
             srow = scens[sc_key].loc[yr]
@@ -115,8 +124,9 @@ def export_projections_workbook() -> Path:
     _write_table_sheet(
         wb,
         title="Scenarios_Compare",
-        subtitle="Comparație Scenarii FPP România (2026–2031): Baseline vs. Consolidare EDP (<3% PIB) vs. Stres Advers",
+        subtitle=f"Comparație Scenarii FPP România ({h_start}–{h_end}): Baseline vs. Consolidare EDP (<3% PIB) vs. Stres Advers",
         df=comp_df,
+        hist_cutoff_year=anchor_year,
     )
 
     # 2. Tablou Baseline complet (Istoric 2021-2025 + Prognoză 2026-2031)
@@ -148,8 +158,9 @@ def export_projections_workbook() -> Path:
     _write_table_sheet(
         wb,
         title="FPP_Baseline",
-        subtitle="Scenariu Baseline (2021–2025 Istoric | 2026–2031 Prognoză Politici Legiferate)",
+        subtitle=f"Scenariu Baseline ({hist_start}–{anchor_year} Istoric | {h_start}–{h_end} Prognoză Politici Legiferate)",
         df=base_full,
+        hist_cutoff_year=anchor_year,
     )
 
     # 3. Tablou Program EDP complet
@@ -158,8 +169,9 @@ def export_projections_workbook() -> Path:
     _write_table_sheet(
         wb,
         title="FPP_EDP_Adjustment",
-        subtitle="Scenariu Program Consolidare EDP (<3% PIB până în 2030–2031)",
+        subtitle=f"Scenariu Program Consolidare EDP (<3% PIB până în {h_end - 1}–{h_end})",
         df=edp_full,
+        hist_cutoff_year=anchor_year,
     )
 
     # 4. Tablou Stres Advers complet
@@ -170,6 +182,7 @@ def export_projections_workbook() -> Path:
         title="FPP_Adverse_Stress",
         subtitle="Scenariu Stres Advers SRDSF (Recesiune UE + Depreciere FX +10% + Spread +150 bps)",
         df=adv_full,
+        hist_cutoff_year=anchor_year,
     )
 
     # 5. SRDSF Debt Dynamics & GFN (toate 3 scenariile)
@@ -193,6 +206,7 @@ def export_projections_workbook() -> Path:
         title="SRDSF_Debt_Dynamics",
         subtitle="Descompunere Dinamică Datorie Publică (FMI SRDSF: Efect r-g, Reevaluare FX, Sold Primar & GFN)",
         df=srdsf_df,
+        hist_cutoff_year=anchor_year,
     )
 
     # 6. Sector Extern & Monetar (ARA, M3, DC_priv, Crowding-out)
@@ -220,6 +234,7 @@ def export_projections_workbook() -> Path:
         title="External_Monetary",
         subtitle="Sector Extern (BPM6, Rezerve, Metrica FMI ARA) & Bilanț Monetar (M3, NFA, DC_g, Credit Privat)",
         df=ext_mon_df,
+        hist_cutoff_year=anchor_year,
     )
 
     # 7. Tabel lung sumar
@@ -228,11 +243,12 @@ def export_projections_workbook() -> Path:
         title="Scenarios_Long",
         subtitle="Tabel Sintetic Long Format (Baseline, EDP Adjustment, Adverse Stress)",
         df=summary_df.set_index("year"),
+        hist_cutoff_year=anchor_year,
     )
 
     # 8. Zero-Checks Prognoză
     ws_zc = wb.create_sheet(title="Zero_Checks_Forecast")
-    ws_zc["A1"] = "Verificări Contabile Zero-Check pe Prognoza 2026–2031 (7 Identități × 3 Scenarii × 6 Ani)"
+    ws_zc["A1"] = f"Verificări Contabile Zero-Check pe Prognoza {h_start}–{h_end} (7 Identități × 3 Scenarii × {len(proj_years)} Ani)"
     ws_zc["A1"].font = TITLE_FONT
     for c_idx, h in enumerate(zc_df.columns, start=1):
         cell = ws_zc.cell(row=3, column=c_idx, value=h)
@@ -251,9 +267,9 @@ def export_projections_workbook() -> Path:
     for c_idx in range(1, len(zc_df.columns) + 1):
         ws_zc.column_dimensions[get_column_letter(c_idx)].width = 24
 
-    wb.save(OUT_XLSX)
-    print(f"Workbook proiecții FPP salvat: {OUT_XLSX}")
-    return OUT_XLSX
+    wb.save(out_xlsx)
+    print(f"Workbook proiecții FPP salvat: {out_xlsx}")
+    return out_xlsx
 
 
 if __name__ == "__main__":

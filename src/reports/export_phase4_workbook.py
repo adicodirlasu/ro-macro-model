@@ -84,10 +84,14 @@ def export_phase4_workbook() -> Path:
     wb = Workbook()
     wb.remove(wb.active)
 
-    _write_sheet(wb, "Coupled_Summary", "Scenarii Cuplate FPP ↔ QPM (2026–2031): Baseline, Consolidare EDP & Stres Advers", coupled_sum)
-    _write_sheet(wb, "Coupled_QPM_EDP", "Traiectorie Trimestrială QPM Cuplată — Scenariu Consolidare EDP (2026Q1–2031Q4)", coupled_qpm_edp)
-    _write_sheet(wb, "Coupled_QPM_Baseline", "Traiectorie Trimestrială QPM Cuplată — Scenariu Baseline (2026Q1–2031Q4)", coupled_qpm_base)
-    _write_sheet(wb, "Historical_Shock_Decomp", "Descompunerea Istorică Exactă a Șocurilor QPM (2015Q1–2025Q4)", decomp)
+    h_start, h_end = int(coupled_sum["year"].min()), int(coupled_sum["year"].max())
+    q_start, q_end = str(coupled_qpm_base.index[0]), str(coupled_qpm_base.index[-1])
+    d_start, d_end = str(decomp.index[0]), str(decomp.index[-1])
+
+    _write_sheet(wb, "Coupled_Summary", f"Scenarii Cuplate FPP ↔ QPM ({h_start}–{h_end}): Baseline, Consolidare EDP & Stres Advers", coupled_sum)
+    _write_sheet(wb, "Coupled_QPM_EDP", f"Traiectorie Trimestrială QPM Cuplată — Scenariu Consolidare EDP ({q_start}–{q_end})", coupled_qpm_edp)
+    _write_sheet(wb, "Coupled_QPM_Baseline", f"Traiectorie Trimestrială QPM Cuplată — Scenariu Baseline ({q_start}–{q_end})", coupled_qpm_base)
+    _write_sheet(wb, "Historical_Shock_Decomp", f"Descompunerea Istorică Exactă a Șocurilor QPM ({d_start}–{d_end})", decomp)
     _write_sheet(wb, "Backtest_RMSE", "Backtesting Out-of-Sample (RMSE la 1T, 4T, 8T): QPM vs. Random Walk & AR(1)", bt)
     _write_sheet(wb, "SRDSF_Fan_Charts", "Simulări Monte Carlo SRDSF (1.000 Rulări Corelate): Percentile Datorie & Probabilități", fan)
     _write_sheet(wb, "Coupled_Zero_Checks", "Verificări Contabile Zero-Check pe Soluția Cuplată & Convergență", zc, sci_col="abs_error")

@@ -53,17 +53,19 @@ class TestPhase4CoupledAndValidation(unittest.TestCase):
 
     def test_coupled_edp_vs_baseline(self) -> None:
         s = pd.read_csv(OUTPUT_DIR / "coupled_scenarios_summary.csv")
-        base30 = s[(s["scenario"] == "baseline") & (s["year"] == 2030)].iloc[0]
-        edp30 = s[(s["scenario"] == "edp_adjustment") & (s["year"] == 2030)].iloc[0]
+        years = sorted(int(y) for y in s["year"].unique())
+        h_mid = years[-2]
+        base_mid = s[(s["scenario"] == "baseline") & (s["year"] == h_mid)].iloc[0]
+        edp_mid = s[(s["scenario"] == "edp_adjustment") & (s["year"] == h_mid)].iloc[0]
 
-        self.assertGreater(edp30["gov_bal_pct_gdp"], -3.0)
-        self.assertLess(edp30["gov_debt_pct_gdp"], base30["gov_debt_pct_gdp"])
-        self.assertLess(edp30["inflation_ro_pct"], base30["inflation_ro_pct"])
-        self.assertLess(edp30["sovereign_spread_bps"], base30["sovereign_spread_bps"])
+        self.assertGreater(edp_mid["gov_bal_pct_gdp"], -3.0)
+        self.assertLess(edp_mid["gov_debt_pct_gdp"], base_mid["gov_debt_pct_gdp"])
+        self.assertLess(edp_mid["inflation_ro_pct"], base_mid["inflation_ro_pct"])
+        self.assertLess(edp_mid["sovereign_spread_bps"], base_mid["sovereign_spread_bps"])
 
     def test_historical_decomposition_additivity_and_backtest(self) -> None:
         decomp = pd.read_csv(OUTPUT_DIR / "historical_shock_decomposition.csv", index_col=0)
-        self.assertEqual(len(decomp), 44)  # 2015Q1–2025Q4
+        self.assertGreaterEqual(len(decomp), 44)  # >= 2015Q1–2025Q4
         self.assertLess(decomp["y_hat_recon_err"].abs().max(), 1e-6)
         self.assertLess(decomp["pi_4q_recon_err"].abs().max(), 1e-6)
 
@@ -79,10 +81,11 @@ class TestPhase4CoupledAndValidation(unittest.TestCase):
             self.assertLess(row["p50"], row["p75"])
             self.assertLess(row["p75"], row["p90"])
 
-        b31 = fan[(fan["scenario"] == "baseline") & (fan["year"] == 2031)].iloc[0]
-        e31 = fan[(fan["scenario"] == "edp_adjustment") & (fan["year"] == 2031)].iloc[0]
-        self.assertLess(e31["p50"], b31["p50"])
-        self.assertGreater(e31["prob_debt_stabilizing_pct"], b31["prob_debt_stabilizing_pct"])
+        h_end = int(fan["year"].max())
+        b_end = fan[(fan["scenario"] == "baseline") & (fan["year"] == h_end)].iloc[0]
+        e_end = fan[(fan["scenario"] == "edp_adjustment") & (fan["year"] == h_end)].iloc[0]
+        self.assertLess(e_end["p50"], b_end["p50"])
+        self.assertGreater(e_end["prob_debt_stabilizing_pct"], b_end["prob_debt_stabilizing_pct"])
 
 
 if __name__ == "__main__":

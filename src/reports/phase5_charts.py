@@ -15,6 +15,7 @@ from src.reports.phase5_data import (
     SCENARIO_ORDER,
     SCENARIO_SHORT,
     SCENARIO_SHORT_EN,
+    get_horizon_meta,
 )
 
 
@@ -37,10 +38,13 @@ def _base_layout(fig: go.Figure, title: str, height: int = 410) -> go.Figure:
 
 
 def make_macro_growth_inflation_fig(bundle: dict[str, Any], lang: str = "ro") -> go.Figure:
-    """PIB real și Inflație IAPC: istoric 2022–2025 + scenarii cuplate 2026–2031."""
+    """PIB real și Inflație IAPC: istoric + scenarii cuplate pe orizontul rolling."""
     en = lang == "en"
+    hm = get_horizon_meta(bundle)
+    anchor = hm["anchor_year"]
+    hist_start = max(int(bundle["annual_hist_df"]["year"].min()), anchor - 3)
     hist = bundle["annual_hist_df"]
-    hist = hist[(hist["year"] >= 2022) & (hist["year"] <= 2025)]
+    hist = hist[(hist["year"] >= hist_start) & (hist["year"] <= anchor)]
     summary = bundle["summary_df"]
 
     sub_titles = (
@@ -52,7 +56,7 @@ def make_macro_growth_inflation_fig(bundle: dict[str, Any], lang: str = "ro") ->
     fig.add_trace(
         go.Scatter(
             x=hist["year"], y=hist["gdp_real_yoy_pct"],
-            name="Historical (2022–2025)" if en else "Istoric (2022–2025)",
+            name=f"Historical ({hist_start}–{anchor})" if en else f"Istoric ({hist_start}–{anchor})",
             mode="lines+markers", line=dict(color=PALETTE["navy"], width=2.5), marker=dict(size=7),
         ),
         row=1, col=1,
@@ -68,7 +72,7 @@ def make_macro_growth_inflation_fig(bundle: dict[str, Any], lang: str = "ro") ->
     )
     for sc in SCENARIO_ORDER:
         df_s = summary[summary["scenario"] == sc].sort_values("year")
-        x_vals = [2025] + df_s["year"].tolist()
+        x_vals = [anchor] + df_s["year"].tolist()
         y_gdp = [float(hist.iloc[-1]["gdp_real_yoy_pct"])] + df_s["gdp_real_yoy_pct"].tolist()
         y_inf = [float(hist.iloc[-1]["hicp_ro_all_yoy_pct"])] + df_s["inflation_ro_pct"].tolist()
         col = SCENARIO_COLORS[sc]
@@ -95,9 +99,9 @@ def make_macro_growth_inflation_fig(bundle: dict[str, Any], lang: str = "ro") ->
     fig.add_hline(y=2.5, line_dash="dot", line_color="#2E7D32", row=1, col=2)
     fig.add_hline(y=0.0, line_dash="dot", line_color="#94A3B8", row=1, col=1)
     title = (
-        "Economic Growth & Disinflation: Historical vs. Coupled Projections (2022–2031)"
+        f"Economic Growth & Disinflation: Historical vs. Coupled Projections ({hist_start}–{hm['h_end']})"
         if en
-        else "Creștere Economică și Dezinflație: Istoric & Proiecții Cuplate (2022–2031)"
+        else f"Creștere Economică și Dezinflație: Istoric & Proiecții Cuplate ({hist_start}–{hm['h_end']})"
     )
     return _base_layout(fig, title, height=410)
 
@@ -105,8 +109,11 @@ def make_macro_growth_inflation_fig(bundle: dict[str, Any], lang: str = "ro") ->
 def make_fiscal_debt_fig(bundle: dict[str, Any], lang: str = "ro") -> go.Figure:
     """Deficit fiscal SEC 2010 și Datorie Publică (% PIB) comparativ între scenarii."""
     en = lang == "en"
+    hm = get_horizon_meta(bundle)
+    anchor = hm["anchor_year"]
+    hist_start = max(int(bundle["annual_hist_df"]["year"].min()), anchor - 3)
     hist = bundle["annual_hist_df"]
-    hist = hist[(hist["year"] >= 2022) & (hist["year"] <= 2025)]
+    hist = hist[(hist["year"] >= hist_start) & (hist["year"] <= anchor)]
     summary = bundle["summary_df"]
 
     sub_titles = (
@@ -118,7 +125,7 @@ def make_fiscal_debt_fig(bundle: dict[str, Any], lang: str = "ro") -> go.Figure:
     fig.add_trace(
         go.Scatter(
             x=hist["year"], y=hist["gov_bal_pct_gdp"],
-            name="Historical (2022–2025)" if en else "Istoric (2022–2025)",
+            name=f"Historical ({hist_start}–{anchor})" if en else f"Istoric ({hist_start}–{anchor})",
             mode="lines+markers", line=dict(color=PALETTE["navy"], width=2.5),
         ),
         row=1, col=1,
@@ -133,7 +140,7 @@ def make_fiscal_debt_fig(bundle: dict[str, Any], lang: str = "ro") -> go.Figure:
     )
     for sc in SCENARIO_ORDER:
         df_s = summary[summary["scenario"] == sc].sort_values("year")
-        x_vals = [2025] + df_s["year"].tolist()
+        x_vals = [anchor] + df_s["year"].tolist()
         y_bal = [float(hist.iloc[-1]["gov_bal_pct_gdp"])] + df_s["gov_bal_pct_gdp"].tolist()
         y_dbt = [float(hist.iloc[-1]["gov_debt_pct_gdp"])] + df_s["gov_debt_pct_gdp"].tolist()
         col = SCENARIO_COLORS[sc]
@@ -155,9 +162,9 @@ def make_fiscal_debt_fig(bundle: dict[str, Any], lang: str = "ro") -> go.Figure:
     fig.add_hline(y=-3.0, line_dash="dash", line_color="#D97706", row=1, col=1, annotation_text="EDP Threshold -3%" if en else "Prag EDP -3%")
     fig.add_hline(y=60.0, line_dash="dash", line_color="#D97706", row=1, col=2, annotation_text="Maastricht 60%")
     title = (
-        "Fiscal Trajectory & Public Debt Sustainability (2022–2031)"
+        f"Fiscal Trajectory & Public Debt Sustainability ({hist_start}–{hm['h_end']})"
         if en
-        else "Traiectoria Fiscală și Sustenabilitatea Datoriei Publice (2022–2031)"
+        else f"Traiectoria Fiscală și Sustenabilitatea Datoriei Publice ({hist_start}–{hm['h_end']})"
     )
     return _base_layout(fig, title, height=410)
 
@@ -165,6 +172,7 @@ def make_fiscal_debt_fig(bundle: dict[str, Any], lang: str = "ro") -> go.Figure:
 def make_external_rates_fig(bundle: dict[str, Any], lang: str = "ro") -> go.Figure:
     """Cont Curent, Curs EUR/RON și Randament Suveran ROMGB 10Y."""
     en = lang == "en"
+    hm = get_horizon_meta(bundle)
     summary = bundle["summary_df"]
     sub_titles = (
         ("Current Account (% GDP)", "Average EUR/RON Rate", "10Y ROMGB Yield (%)")
@@ -189,9 +197,9 @@ def make_external_rates_fig(bundle: dict[str, Any], lang: str = "ro") -> go.Figu
             row=1, col=3,
         )
     title = (
-        "External Balance, Exchange Rate & Sovereign Financing Cost (2026–2031)"
+        f"External Balance, Exchange Rate & Sovereign Financing Cost ({hm['h_start']}–{hm['h_end']})"
         if en
-        else "Echilibru Extern, Curs de Schimb și Costul Finanțării Suverane (2026–2031)"
+        else f"Echilibru Extern, Curs de Schimb și Costul Finanțării Suverane ({hm['h_start']}–{hm['h_end']})"
     )
     return _base_layout(fig, title, height=390)
 
@@ -199,18 +207,20 @@ def make_external_rates_fig(bundle: dict[str, Any], lang: str = "ro") -> go.Figu
 def make_srdsf_fan_fig(bundle: dict[str, Any], scenario: str, lang: str = "ro") -> go.Figure:
     """Fan Chart Monte Carlo SRDSF (1.000 extrageri) pentru un scenariu."""
     en = lang == "en"
+    hm = get_horizon_meta(bundle)
+    anchor = hm["anchor_year"]
     fan = bundle["fan_df"]
     df_s = fan[fan["scenario"] == scenario].sort_values("year")
     hist = bundle["annual_hist_df"]
-    d25 = float(hist.set_index("year").loc[2025, "gov_debt_pct_gdp"])
+    d_anch = float(hist.set_index("year").loc[anchor, "gov_debt_pct_gdp"])
 
-    years = [2025] + df_s["year"].tolist()
-    p10 = [d25] + df_s["p10"].tolist()
-    p25 = [d25] + df_s["p25"].tolist()
-    p50 = [d25] + df_s["p50"].tolist()
-    p75 = [d25] + df_s["p75"].tolist()
-    p90 = [d25] + df_s["p90"].tolist()
-    det = [d25] + df_s["deterministic_debt_pct"].tolist()
+    years = [anchor] + df_s["year"].tolist()
+    p10 = [d_anch] + df_s["p10"].tolist()
+    p25 = [d_anch] + df_s["p25"].tolist()
+    p50 = [d_anch] + df_s["p50"].tolist()
+    p75 = [d_anch] + df_s["p75"].tolist()
+    p90 = [d_anch] + df_s["p90"].tolist()
+    det = [d_anch] + df_s["deterministic_debt_pct"].tolist()
 
     rgb_fill_outer = "rgba(30,91,136,0.16)" if scenario == "baseline" else "rgba(46,125,50,0.16)"
     rgb_fill_inner = "rgba(30,91,136,0.30)" if scenario == "baseline" else "rgba(46,125,50,0.30)"
@@ -265,14 +275,20 @@ def make_srdsf_probs_fig(bundle: dict[str, Any], lang: str = "ro") -> go.Figure:
         lbl = _sc_lbl(sc, lang)
         fig.add_trace(go.Bar(x=df_s["year"], y=df_s["prob_above_60_pct"], name=lbl, marker_color=SCENARIO_COLORS[sc], legendgroup=sc), row=1, col=1)
         fig.add_trace(go.Bar(x=df_s["year"], y=df_s["prob_debt_stabilizing_pct"], name=lbl, marker_color=SCENARIO_COLORS[sc], legendgroup=sc, showlegend=False), row=1, col=2)
+    hm = get_horizon_meta(bundle)
     fig.update_layout(barmode="group")
-    title = "Probabilistic Debt Sustainability Metrics (2026–2031)" if en else "Metrici Probabilistice de Sustenabilitate Fiscală (2026–2031)"
+    title = (
+        f"Probabilistic Debt Sustainability Metrics ({hm['h_start']}–{hm['h_end']})"
+        if en
+        else f"Metrici Probabilistice de Sustenabilitate Fiscală ({hm['h_start']}–{hm['h_end']})"
+    )
     return _base_layout(fig, title, height=380)
 
 
 def make_potential_gdp_fig(bundle: dict[str, Any], lang: str = "ro") -> go.Figure:
     """Output Gap (MVF vs. Cobb-Douglas) și Șomaj ILO vs. NAWRU."""
     en = lang == "en"
+    hm = get_horizon_meta(bundle)
     qh = bundle["qpm_hist_df"].copy()
     sub_titles = (
         ("Output Gap: Kalman MVF vs. Cobb–Douglas (%)", "ILO Unemployment vs. NAWRU (%)")
@@ -286,13 +302,18 @@ def make_potential_gdp_fig(bundle: dict[str, Any], lang: str = "ro") -> go.Figur
     fig.add_trace(go.Scatter(x=qh["quarter"], y=qh["unemp_ilo_sa_pct"], name="ILO Unemployment (%)" if en else "Șomaj ILO (%)", line=dict(color=PALETTE["red"], width=2)), row=1, col=2)
     fig.add_trace(go.Scatter(x=qh["quarter"], y=qh["nawru_pct"], name="NAWRU (%)", line=dict(color=PALETTE["navy"], width=2.4, dash="dash")), row=1, col=2)
     fig.update_xaxes(nticks=10)
-    title = "Potential GDP, Output Gap & NAWRU Estimation (2005Q1–2026Q2)" if en else "Estimarea PIB Potențial, Output Gap și NAWRU (2005Q1–2026Q2)"
+    title = (
+        f"Potential GDP, Output Gap & NAWRU Estimation (2005Q1–{hm['last_hist_q']})"
+        if en
+        else f"Estimarea PIB Potențial, Output Gap și NAWRU (2005Q1–{hm['last_hist_q']})"
+    )
     return _base_layout(fig, title, height=410)
 
 
 def make_qpm_forecast_quarterly_fig(bundle: dict[str, Any], lang: str = "ro") -> go.Figure:
-    """Prognoza trimestrială QPM cuplat (2026Q1–2031Q4)."""
+    """Prognoza trimestrială QPM cuplat pe orizontul rolling."""
     en = lang == "en"
+    hm = get_horizon_meta(bundle)
     sub_titles = (
         ("Output Gap y_hat (%)", "4Q Inflation pi_4q (%)", "NBR Policy Rate (%)", "EUR/RON Exchange Rate")
         if en
@@ -310,7 +331,11 @@ def make_qpm_forecast_quarterly_fig(bundle: dict[str, Any], lang: str = "ro") ->
     fig.add_hline(y=0.0, line_dash="dot", line_color="#94A3B8", row=1, col=1)
     fig.add_hline(y=2.5, line_dash="dot", line_color="#2E7D32", row=1, col=2)
     fig.update_xaxes(nticks=8)
-    title = "Coupled Quarterly QPM Dynamics (2026Q1–2031Q4)" if en else "Dinamica Trimestrială QPM Cuplată pe Orizontul 2026Q1–2031Q4"
+    title = (
+        f"Coupled Quarterly QPM Dynamics ({hm['q_start']}–{hm['q_end']})"
+        if en
+        else f"Dinamica Trimestrială QPM Cuplată pe Orizontul {hm['q_start']}–{hm['q_end']}"
+    )
     return _base_layout(fig, title, height=540)
 
 
@@ -340,8 +365,9 @@ def make_irf_fig(bundle: dict[str, Any], shock_name: str, lang: str = "ro") -> g
 
 
 def make_shock_decomp_fig(bundle: dict[str, Any], variable: str = "pi_4q", lang: str = "ro") -> go.Figure:
-    """Decompunerea istorică a șocurilor structurale (2015Q1–2025Q4)."""
+    """Decompunerea istorică a șocurilor structurale."""
     en = lang == "en"
+    hm = get_horizon_meta(bundle)
     d = bundle["decomp_df"]
     prefix = "pi_4q" if variable == "pi_4q" else "y_hat"
     obs_col = f"{prefix}_obs"
@@ -366,10 +392,11 @@ def make_shock_decomp_fig(bundle: dict[str, Any], variable: str = "pi_4q", lang:
     )
     fig.update_layout(barmode="relative")
     fig.update_xaxes(nticks=11)
+    span = f"{hm['decomp_start']}–{hm['decomp_end']}"
     if en:
-        title_lbl = "Historical Shock Decomposition: 4Q Inflation (pp vs. 2.5%, 2015Q1–2025Q4)" if prefix == "pi_4q" else "Historical Shock Decomposition: Output Gap (%, 2015Q1–2025Q4)"
+        title_lbl = f"Historical Shock Decomposition: 4Q Inflation (pp vs. 2.5%, {span})" if prefix == "pi_4q" else f"Historical Shock Decomposition: Output Gap (%, {span})"
     else:
-        title_lbl = "Decompunerea Istorică a Inflației 4Q (pp vs. ținta 2,5%, 2015Q1–2025Q4)" if prefix == "pi_4q" else "Decompunerea Istorică a Output Gap (%, 2015Q1–2025Q4)"
+        title_lbl = f"Decompunerea Istorică a Inflației 4Q (pp vs. ținta 2,5%, {span})" if prefix == "pi_4q" else f"Decompunerea Istorică a Output Gap (%, {span})"
     return _base_layout(fig, title_lbl, height=420)
 
 
@@ -392,11 +419,13 @@ def make_backtest_rmse_fig(bundle: dict[str, Any], sample: str = "excl_2020", la
         fig.add_trace(go.Bar(x=hx, y=sub["rmse_rw"], name="Random Walk", marker_color="#94A3B8", showlegend=show, legendgroup="rw"), row=1, col=col_idx)
         fig.add_trace(go.Bar(x=hx, y=sub["rmse_ar1"], name="AR(1)", marker_color=PALETTE["gold"], showlegend=show, legendgroup="ar1"), row=1, col=col_idx)
     fig.update_layout(barmode="group")
+    hm = get_horizon_meta(bundle)
+    bt_end_yr = hm["anchor_year"] - 1
     if en:
-        lbl_s = "Excluding 2020 COVID Shock" if sample == "excl_2020" else "All Forecast Origins (2017–2024)"
+        lbl_s = "Excluding 2020 COVID Shock" if sample == "excl_2020" else f"All Forecast Origins (2017–{bt_end_yr})"
         title = f"Out-of-Sample RMSE Backtest ({lbl_s})"
     else:
-        lbl_s = "Excluzând șocul COVID 2020" if sample == "excl_2020" else "Toate originile (2017–2024)"
+        lbl_s = "Excluzând șocul COVID 2020" if sample == "excl_2020" else f"Toate originile (2017–{bt_end_yr})"
         title = f"Validare Out-of-Sample RMSE ({lbl_s})"
     return _base_layout(fig, title, height=370)
 
@@ -404,6 +433,7 @@ def make_backtest_rmse_fig(bundle: dict[str, Any], sample: str = "excl_2020", la
 def make_fpp_four_sectors_fig(bundle: dict[str, Any], scenario: str = "baseline", lang: str = "ro") -> go.Figure:
     """Vizualizarea integrată a celor 4 sectoare FPP pentru scenariul selectat."""
     en = lang == "en"
+    hm = get_horizon_meta(bundle)
     df = bundle["coupled_fpp"][scenario].sort_values("year")
     sub_titles = (
         (
@@ -438,8 +468,8 @@ def make_fpp_four_sectors_fig(bundle: dict[str, Any], scenario: str = "baseline"
 
     sc_lbl = _sc_lbl(scenario, lang)
     title = (
-        f"4-Sector FPP Accounting Consistency — {sc_lbl} (2026–2031)"
+        f"4-Sector FPP Accounting Consistency — {sc_lbl} ({hm['h_start']}–{hm['h_end']})"
         if en
-        else f"Consistența Contabilă pe 4 Sectoare FPP — {sc_lbl} (2026–2031)"
+        else f"Consistența Contabilă pe 4 Sectoare FPP — {sc_lbl} ({hm['h_start']}–{hm['h_end']})"
     )
     return _base_layout(fig, title, height=560)

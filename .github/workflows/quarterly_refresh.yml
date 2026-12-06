@@ -1,0 +1,112 @@
+name: Quarterly RO-FPP/QPM Model Refresh
+
+on:
+  schedule:
+    # Aliniat la publicările Eurostat/EDP: 25 Ianuarie, 25 Aprilie, 25 Iulie, 25 Octombrie (06:00 UTC)
+    - cron: "0 6 25 1,4,7,10 *"
+  workflow_dispatch:
+    inputs:
+      skip_fetch:
+        description: "Skip Eurostat/ECB HTTP fetch (use committed cache)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "quarterly-refresh"
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+      vintage_label: ${{ steps.commit.outputs.vintage_label }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Ensure headless Chrome / Chromium is available
+        run: |
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y chromium-browser || sudo apt-get install -y chromium
+          fi
+
+      - name: Run full quarterly RO-FPP/QPM refresh & test gate
+        run: |
+          if [ "${{ inputs.skip_fetch }}" = "true" ]; then
+            python -m src.refresh_quarterly --skip-fetch
+          else
+            python -m src.refresh_quarterly
+          fi
+
+      - name: Publish refresh summary to GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f outputs/quarterly_refresh_summary.md ]; then
+            cat outputs/quarterly_refresh_summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Commit and push updated outputs and GitHub Pages site
+        id: commit
+        run: |
+          VINTAGE=$(python -c 'import json; d=json.load(open("outputs/data_vintage.json")); print(f"{d[\"generated_date\"]} | {d[\"refresh_quarter\"]} | anchor={d[\"last_complete_year\"]}")')
+          echo "vintage_label=$VINTAGE" >> "$GITHUB_OUTPUT"
+          if [ -n "$(git status --porcelain data/processed outputs docs)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/processed outputs docs
+            git commit -m "chore(refresh): quarterly model update ($VINTAGE)"
+            git push origin main
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No data/output changes detected; skipping commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: refresh
+    if: needs.refresh.outputs.changed == 'true'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
+    steps:
+      - name: Checkout updated main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "./docs"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

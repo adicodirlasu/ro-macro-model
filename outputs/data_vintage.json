@@ -1,0 +1,72 @@
+{
+  "generated_at_utc": "2026-12-06T18:40:41.874723+00:00",
+  "generated_date": "2026-12-06",
+  "refresh_quarter": "2026Q4",
+  "last_complete_year": 2025,
+  "last_complete_qpm_quarter": "2026Q2",
+  "latest_quarterly_index": "2026Q4",
+  "forecast_horizon": [
+    2026,
+    2027,
+    2028,
+    2029,
+    2030,
+    2031
+  ],
+  "qpm_horizon": [
+    "2026Q1",
+    "2031Q4"
+  ],
+  "zero_checks_total": 126,
+  "zero_checks_passed": 126,
+  "max_zero_check_error": 9.313225746154783e-10,
+  "latest_raw_periods": {
+    "namq_10_gdp": "2026-Q3",
+    "namq_10_a10": "2026-Q2",
+    "namq_10_lp_ulc": "2026-Q2",
+    "une_rt_q": "2026-Q2",
+    "prc_hicp_midx": "2025-12",
+    "prc_hicp_minr": "2026-11",
+    "sts_inpp_m": "2026-10",
+    "gov_10q_ggnfa": "2026-Q2",
+    "gov_10q_ggdebt": "2026-Q2",
+    "gov_10dd_dcur": "2025",
+    "irt_st_m": "2026-11",
+    "irt_st_q": "2026-Q3",
+    "irt_lt_mcby_m": "2026-10",
+    "ert_eff_ic_q": "2026-Q3",
+    "bop_c6_q": "2026-Q2",
+    "bop_iip6_q": "2026-Q2",
+    "eur_ron_avg_m": "2026-11",
+    "eur_ron_eop_m": "2026-11",
+    "eur_usd_avg_m": "2026-11",
+    "euribor_3m_m": "2026-11",
+    "ecb_dfr_d": "2026-12-06"
+  },
+  "key_metrics": {
+    "anchor_year": 2025,
+    "h_start": 2026,
+    "h_mid": 2030,
+    "h_end": 2031,
+    "edp_h_mid_gdp_pct": 2.877,
+    "edp_h_mid_infl_pct": 2.25,
+    "edp_h_mid_bal_pct": -1.299,
+    "edp_h_end_debt_pct": 58.347,
+    "baseline_h_mid_gdp_pct": 2.508,
+    "baseline_h_mid_infl_pct": 6.584,
+    "baseline_h_mid_bal_pct": -6.879,
+    "baseline_h_end_debt_pct": 74.586,
+    "edp_h_end_p50_debt_pct": 57.745,
+    "baseline_h_end_p50_debt_pct": 75.411
+  },
+  "deltas_vs_previous": {
+    "baseline_2030_gdp_pp": -0.001,
+    "baseline_2030_infl_pp": -0.015,
+    "baseline_2030_bal_pp": 0.02,
+    "baseline_2031_debt_pp": -0.098,
+    "edp_adjustment_2030_gdp_pp": -0.002,
+    "edp_adjustment_2030_infl_pp": -0.0,
+    "edp_adjustment_2030_bal_pp": 0.018,
+    "edp_adjustment_2031_debt_pp": -0.103
+  }
+}

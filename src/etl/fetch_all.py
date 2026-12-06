@@ -18,7 +18,7 @@ from src.etl.ecb_client import fetch_ecb_series
 from src.etl.eurostat_client import fetch_eurostat_dataset
 
 
-def run_fetch_all() -> dict[str, Any]:
+def run_fetch_all(fail_on_error: bool = False) -> dict[str, Any]:
     """Descarcă toate dataseturile configurate în config/series_catalog.yaml."""
     catalog_path = PROJECT_ROOT / "config" / "series_catalog.yaml"
     raw_dir = PROJECT_ROOT / "data" / "raw"
@@ -31,6 +31,8 @@ def run_fetch_all() -> dict[str, Any]:
         "eurostat": {},
         "ecb": {},
     }
+    failed_items: list[str] = []
+    ok_count = 0
 
     print("=== [1/2] Descărcare dataseturi Eurostat ===")
     for ds_code, ds_cfg in catalog["eurostat"]["datasets"].items():
@@ -44,6 +46,9 @@ def run_fetch_all() -> dict[str, Any]:
         )
         if res["status"] == "error":
             print(f"     EROARE: {res['error']}")
+            failed_items.append(f"eurostat:{ds_code}")
+        else:
+            ok_count += 1
 
     print("\n=== [2/2] Descărcare serii BCE (ECB Data Portal) ===")
     start_period = catalog["ecb"].get("start_period", "2005-01")
@@ -63,10 +68,21 @@ def run_fetch_all() -> dict[str, Any]:
         )
         if res["status"] == "error":
             print(f"     EROARE: {res['error']}")
+            failed_items.append(f"ecb:{alias}")
+        else:
+            ok_count += 1
+
+    manifest["summary"] = {
+        "ok": ok_count,
+        "errors": len(failed_items),
+        "failed_items": failed_items,
+    }
 
     manifest_path = raw_dir / "_fetch_manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\nManifest salvat în: {manifest_path}")
+    if fail_on_error and failed_items:
+        raise RuntimeError(f"Descărcare ETL eșuată pentru: {', '.join(failed_items)}")
     return manifest
 
 

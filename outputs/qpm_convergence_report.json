@@ -32,13 +32,13 @@
   {
     "converged": true,
     "iterations": 1,
-    "max_diff": 8.586881206085195e-15,
+    "max_diff": 7.771561172376096e-15,
     "name": "forecast_baseline"
   },
   {
     "converged": true,
     "iterations": 1,
-    "max_diff": 5.9223459469848194e-15,
+    "max_diff": 3.552713678800501e-15,
     "name": "forecast_edp_adjustment"
   }
 ]

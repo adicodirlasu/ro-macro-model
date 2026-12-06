@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
+from src.models.horizon import detect_last_complete_year
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
@@ -25,7 +27,7 @@ def _estimate_ecm(
     extra_d_vars: dict[str, pd.Series] | None = None,
     covid_q: str = "2020Q2",
     start_q: str = "2006Q1",
-    end_q: str = "2025Q4",
+    end_q: str | None = None,
 ) -> dict[str, Any]:
     """
     Estimează un model ECM în doi pași (Engle-Granger):
@@ -36,7 +38,10 @@ def _estimate_ecm(
     if extra_d_vars:
         for k, s in extra_d_vars.items():
             df[k] = s
-    df = df.loc[(df.index >= start_q) & (df.index <= end_q)].dropna()
+    mask = df.index >= start_q
+    if end_q is not None:
+        mask = mask & (df.index <= end_q)
+    df = df.loc[mask].dropna()
 
     # Pas 1: relație pe termen lung în log-nivel
     ly = np.log(df["y"])
@@ -83,11 +88,14 @@ def _estimate_annual_tax_elasticity(
     rev_series: pd.Series,
     base_series: pd.Series,
     start_year: int = 2006,
-    end_year: int = 2025,
+    end_year: int | None = None,
 ) -> dict[str, Any]:
     """Estimează elasticitatea fiscală anuală Δln(Venit) = α + η * Δln(Bază)."""
     df = pd.DataFrame({"r": rev_series, "b": base_series})
-    df = df.loc[(df.index >= start_year) & (df.index <= end_year)].dropna()
+    mask = df.index >= start_year
+    if end_year is not None:
+        mask = mask & (df.index <= end_year)
+    df = df.loc[mask].dropna()
     dln_r = np.log(df["r"]).diff()
     dln_b = np.log(df["b"]).diff()
     reg = pd.DataFrame({"dr": dln_r, "db": dln_b, "dum_2020": (df.index == 2020).astype(float)}).dropna()
@@ -107,16 +115,20 @@ def estimate_all_fpp_parameters(save: bool = True) -> dict[str, Any]:
     a_df = pd.read_csv(PROCESSED_DIR / "ro_macro_annual.csv", index_col=0)
 
     # 1. Sector Real: Consum Privat & FBCF
+    anchor_year = detect_last_complete_year(a_df)
+    end_q_ecm = f"{anchor_year}Q4"
     d_r_lag = (q_df["robor_real_expost_pct"].diff() / 100.0).shift(1)
     cons_est = _estimate_ecm(
         y_level=q_df["cons_priv_real_sca_clv"],
         x_level=q_df["gdp_real_sca_clv"],
         extra_d_vars={"d_real_rate_lag": d_r_lag},
+        end_q=end_q_ecm,
     )
     gfcf_est = _estimate_ecm(
         y_level=q_df["gfcf_real_sca_clv"],
         x_level=q_df["gdp_non_agri_real_sca_clv"],
         extra_d_vars={"d_real_rate_lag": d_r_lag},
+        end_q=end_q_ecm,
     )
 
     # 2. Sector Extern: Exporturi și Importuri pe cerere ponderată (DD_w)
@@ -125,6 +137,7 @@ def estimate_all_fpp_parameters(save: bool = True) -> dict[str, Any]:
         y_level=q_df["exports_real_sca_clv"],
         x_level=q_df["gdp_ea20_real_sca_clv"],
         extra_d_vars={"dln_reer": dln_reer},
+        end_q=end_q_ecm,
     )
 
     # Cerere ponderată pe conținut de import: DD_w = 0.30*C_p + 0.35*I + 0.35*X
@@ -137,13 +150,14 @@ def estimate_all_fpp_parameters(save: bool = True) -> dict[str, Any]:
         y_level=q_df["imports_real_sca_clv"],
         x_level=dd_w,
         extra_d_vars={"dln_reer": dln_reer},
+        end_q=end_q_ecm,
     )
 
     # 3. Sector Fiscal: Elasticități anuale pe baze macroeconomice
     vat_base = a_df["cons_priv_nom_nsa_mln_ron"] + a_df["gov_inv_mln_ron"]
-    tax_indir_est = _estimate_annual_tax_elasticity(a_df["gov_tax_prod_vat_mln_ron"], vat_base)
-    tax_dir_est = _estimate_annual_tax_elasticity(a_df["gov_tax_inc_wealth_mln_ron"], a_df["gdp_nom_nsa_mln_ron"])
-    soc_contrib_est = _estimate_annual_tax_elasticity(a_df["gov_soc_contrib_mln_ron"], a_df["gdp_nom_nsa_mln_ron"])
+    tax_indir_est = _estimate_annual_tax_elasticity(a_df["gov_tax_prod_vat_mln_ron"], vat_base, end_year=anchor_year)
+    tax_dir_est = _estimate_annual_tax_elasticity(a_df["gov_tax_inc_wealth_mln_ron"], a_df["gdp_nom_nsa_mln_ron"], end_year=anchor_year)
+    soc_contrib_est = _estimate_annual_tax_elasticity(a_df["gov_soc_contrib_mln_ron"], a_df["gdp_nom_nsa_mln_ron"], end_year=anchor_year)
 
     # 4. Calibrare cu guardrails economice (din Cap. 5 al documentului metodologic)
     calibrated = {

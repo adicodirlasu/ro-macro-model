@@ -37,7 +37,8 @@ from src.reports.phase5_data import (  # noqa: E402
     PROCESSED_DIR,
     SCENARIO_ORDER,
     SCENARIO_SHORT,
-    extract_anchor_2025,
+    extract_anchor,
+    get_horizon_meta,
     load_phase5_bundle,
 )
 
@@ -51,26 +52,30 @@ def run_custom_coupled_simulation(
     eu_grants_shock_pp: float = 0.0,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict[str, Any]]:
     """Rulează complet bucla cuplată FPP ↔ QPM pe un pachet personalizat de politici."""
+    from src.models.horizon import resolve_forecast_horizon
+
     fpp_config, fpp_params, a_df = load_fpp_inputs()
     qpm_params = load_qpm_params()
     hist_q_df = pd.read_csv(PROCESSED_DIR / "ro_qpm_historical_states.csv", index_col=0)
 
     cfg = copy.deepcopy(fpp_config)
+    horizon = resolve_forecast_horizon(a_df, int(cfg.get("horizon_years", 6)))
     net_effort = float(tax_hike_pp_yr) + float(exp_cut_pp_yr)
     template_key = "edp_adjustment" if net_effort >= 0.45 else "baseline"
     scen = cfg["scenarios"][template_key]
 
-    for yr in (2027, 2028, 2029, 2030):
-        scen["tax_policy_pp"][yr] = float(tax_hike_pp_yr)
-        scen["curr_exp_drift_pp"][yr] = -float(exp_cut_pp_yr)
-        scen["gov_inv_pct_gdp"][yr] = float(gov_inv_pct_gdp)
-        scen["external_growth_shock_pp"][yr] = float(ea_shock_pp) if yr <= 2029 else 0.0
-        scen["risk_premium_shock_bps"][yr] = float(risk_premium_bps)
-        scen["eu_grants_shock_pp"][yr] = float(eu_grants_shock_pp) if yr <= 2029 else 0.0
-    scen["tax_policy_pp"][2031] = float(tax_hike_pp_yr) * 0.4
-    scen["curr_exp_drift_pp"][2031] = -float(exp_cut_pp_yr) * 0.4
-    scen["gov_inv_pct_gdp"][2031] = float(gov_inv_pct_gdp)
-    scen["risk_premium_shock_bps"][2031] = float(risk_premium_bps)
+    for idx_h, yr in enumerate(horizon):
+        if idx_h == 0:
+            continue
+        is_last = idx_h == len(horizon) - 1
+        mult_end = 0.4 if is_last else 1.0
+        scen.setdefault("tax_policy_pp", {})[yr] = float(tax_hike_pp_yr) * mult_end
+        scen.setdefault("curr_exp_drift_pp", {})[yr] = -float(exp_cut_pp_yr) * mult_end
+        scen.setdefault("gov_inv_pct_gdp", {})[yr] = float(gov_inv_pct_gdp)
+        scen.setdefault("external_growth_shock_pp", {})[yr] = float(ea_shock_pp) if idx_h <= 3 else 0.0
+        scen.setdefault("risk_premium_shock_bps", {})[yr] = float(risk_premium_bps)
+        scen.setdefault("eu_grants_shock_pp", {})[yr] = float(eu_grants_shock_pp) if idx_h <= 3 else 0.0
+    scen.pop("rolling_offsets", None)
 
     return run_coupled_scenario(template_key, cfg, fpp_params, qpm_params, a_df, hist_q_df)
 
@@ -118,21 +123,24 @@ def main() -> None:
         return load_phase5_bundle()
 
     bundle = _cached_bundle()
-    a25 = extract_anchor_2025(bundle)
+    hm = get_horizon_meta(bundle)
+    anch_yr = hm["anchor_year"]
+    h_start, h_mid, h_end = hm["h_start"], hm["h_mid"], hm["h_end"]
+    a_anch = extract_anchor(bundle)
     sum_df = bundle["summary_df"].set_index(["scenario", "year"])
 
-    st.title("Model Macroeconomic Integrat pentru România — RO-FPP / QPM (2026–2031)")
-    st.caption("Programare Financiară FMI (4 Sectoare + SRDSF Monte Carlo) cuplată bidirecțional cu QPM Trimestrial (BNR) | Audit: 126/126 Zero-Checks PASS")
+    st.title(f"Model Macroeconomic Integrat pentru România — RO-FPP / QPM ({h_start}–{h_end})")
+    st.caption(f"Programare Financiară FMI (4 Sectoare + SRDSF Monte Carlo) cuplată bidirecțional cu QPM Trimestrial (BNR) | Audit: {hm['n_zc_pass']}/{hm['n_zc']} Zero-Checks PASS")
 
     c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("PIB Real 2030 (EDP)", f"+{sum_df.loc[('edp_adjustment', 2030), 'gdp_real_yoy_pct']:.2f}%", f"2025: +{a25['gdp_real_yoy_pct']:.2f}%")
-    c2.metric("Inflație 2030 (EDP)", f"{sum_df.loc[('edp_adjustment', 2030), 'inflation_ro_pct']:.2f}%", f"vs Baseline {sum_df.loc[('baseline', 2030), 'inflation_ro_pct']:.2f}%")
-    c3.metric("Deficit SEC 2010 (2030 EDP)", f"{sum_df.loc[('edp_adjustment', 2030), 'gov_bal_pct_gdp']:.2f}%", f"2025: {a25['gov_bal_pct_gdp']:.2f}%")
-    c4.metric("Datorie Publică 2031 (EDP)", f"{sum_df.loc[('edp_adjustment', 2031), 'gov_debt_pct_gdp']:.2f}%", f"vs Baseline {sum_df.loc[('baseline', 2031), 'gov_debt_pct_gdp']:.2f}%")
-    c5.metric("Spread 10Y 2030 (EDP)", f"{sum_df.loc[('edp_adjustment', 2030), 'sovereign_spread_bps']:.0f} bps", f"vs Baseline {sum_df.loc[('baseline', 2030), 'sovereign_spread_bps']:.0f} bps")
+    c1.metric(f"PIB Real {h_mid} (EDP)", f"+{sum_df.loc[('edp_adjustment', h_mid), 'gdp_real_yoy_pct']:.2f}%", f"{anch_yr}: +{a_anch['gdp_real_yoy_pct']:.2f}%")
+    c2.metric(f"Inflație {h_mid} (EDP)", f"{sum_df.loc[('edp_adjustment', h_mid), 'inflation_ro_pct']:.2f}%", f"vs Baseline {sum_df.loc[('baseline', h_mid), 'inflation_ro_pct']:.2f}%")
+    c3.metric(f"Deficit SEC 2010 ({h_mid} EDP)", f"{sum_df.loc[('edp_adjustment', h_mid), 'gov_bal_pct_gdp']:.2f}%", f"{anch_yr}: {a_anch['gov_bal_pct_gdp']:.2f}%")
+    c4.metric(f"Datorie Publică {h_end} (EDP)", f"{sum_df.loc[('edp_adjustment', h_end), 'gov_debt_pct_gdp']:.2f}%", f"vs Baseline {sum_df.loc[('baseline', h_end), 'gov_debt_pct_gdp']:.2f}%")
+    c5.metric(f"Spread 10Y {h_mid} (EDP)", f"{sum_df.loc[('edp_adjustment', h_mid), 'sovereign_spread_bps']:.0f} bps", f"vs Baseline {sum_df.loc[('baseline', h_mid), 'sovereign_spread_bps']:.0f} bps")
 
     tabs = st.tabs([
-        "1. Scenarii Cuplate 2026–2031",
+        f"1. Scenarii Cuplate {h_start}–{h_end}",
         "2. SRDSF Fan Charts",
         "3. QPM & PIB Potențial",
         "4. IRF, Decompunere & Backtesting",

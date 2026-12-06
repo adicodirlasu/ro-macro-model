@@ -14,6 +14,7 @@ from statsmodels.stats.diagnostic import acorr_breusch_godfrey, het_breuschpagan
 from statsmodels.stats.stattools import durbin_watson, jarque_bera
 from statsmodels.tsa.stattools import adfuller
 
+from src.models.horizon import detect_last_complete_year
 from src.models.potential_gdp_mvf import RomaniaMVF
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -220,8 +221,12 @@ def run_all_paper_diagnostics(save: bool = True) -> dict[str, Any]:
     qh_df = pd.read_csv(PROCESSED_DIR / "ro_qpm_historical_states.csv", index_col=0)
     qpm_params = yaml.safe_load((CONFIG_DIR / "qpm_parameters.yaml").read_text(encoding="utf-8"))
 
-    # 1. Teste ADF (2006Q1..2025Q4)
-    q_sub = q_df.loc[(q_df.index >= "2006Q1") & (q_df.index <= "2025Q4")]
+    anchor_year = detect_last_complete_year(a_df)
+    end_q_hist = f"{anchor_year}Q4"
+    last_qh = str(qh_df.index.max())
+
+    # 1. Teste ADF (2006Q1..end_q_hist)
+    q_sub = q_df.loc[(q_df.index >= "2006Q1") & (q_df.index <= end_q_hist)]
     dd_w = (
         0.30 * q_sub["cons_priv_real_sca_clv"]
         + 0.35 * q_sub["gfcf_real_sca_clv"]
@@ -252,32 +257,32 @@ def run_all_paper_diagnostics(save: bool = True) -> dict[str, Any]:
     ecm_details = {
         "cons_priv": _detailed_ecm(
             "cons_priv", "Consum Privat Real", q_df["cons_priv_real_sca_clv"], q_df["gdp_real_sca_clv"],
-            {"d_real_rate_lag": d_r_lag},
+            {"d_real_rate_lag": d_r_lag}, end_q=end_q_hist,
         ),
         "gfcf": _detailed_ecm(
             "gfcf", "Formare Brută de Capital Fix (FBCF)", q_df["gfcf_real_sca_clv"], q_df["gdp_non_agri_real_sca_clv"],
-            {"d_real_rate_lag": d_r_lag},
+            {"d_real_rate_lag": d_r_lag}, end_q=end_q_hist,
         ),
         "exports": _detailed_ecm(
             "exports", "Exporturi de Bunuri și Servicii", q_df["exports_real_sca_clv"], q_df["gdp_ea20_real_sca_clv"],
-            {"dln_reer": dln_reer},
+            {"dln_reer": dln_reer}, end_q=end_q_hist,
         ),
         "imports": _detailed_ecm(
             "imports", "Importuri de Bunuri și Servicii", q_df["imports_real_sca_clv"], dd_w_full,
-            {"dln_reer": dln_reer},
+            {"dln_reer": dln_reer}, end_q=end_q_hist,
         ),
     }
 
     # 3. Ecuațiile fiscale anuale
     vat_base = a_df["cons_priv_nom_nsa_mln_ron"] + a_df["gov_inv_mln_ron"]
     fiscal_details = {
-        "tax_indirect_vat": _detailed_fiscal("tax_indirect_vat", "Taxe Indirecte (TVA / Accize)", a_df["gov_tax_prod_vat_mln_ron"], vat_base),
-        "tax_direct_inc_profit": _detailed_fiscal("tax_direct_inc_profit", "Impozite pe Venit și Profit", a_df["gov_tax_inc_wealth_mln_ron"], a_df["gdp_nom_nsa_mln_ron"]),
-        "social_contributions": _detailed_fiscal("social_contributions", "Contribuții Sociale", a_df["gov_soc_contrib_mln_ron"], a_df["gdp_nom_nsa_mln_ron"]),
+        "tax_indirect_vat": _detailed_fiscal("tax_indirect_vat", "Taxe Indirecte (TVA / Accize)", a_df["gov_tax_prod_vat_mln_ron"], vat_base, end_year=anchor_year),
+        "tax_direct_inc_profit": _detailed_fiscal("tax_direct_inc_profit", "Impozite pe Venit și Profit", a_df["gov_tax_inc_wealth_mln_ron"], a_df["gdp_nom_nsa_mln_ron"], end_year=anchor_year),
+        "social_contributions": _detailed_fiscal("social_contributions", "Contribuții Sociale", a_df["gov_soc_contrib_mln_ron"], a_df["gdp_nom_nsa_mln_ron"], end_year=anchor_year),
     }
 
-    # 4. Verificare empirică auxiliară (OLS-HAC) a blocurilor QPM (2009Q1..2025Q4) & Primă Risc Suveran (2007..2025)
-    qh_sub = qh_df.loc[(qh_df.index >= "2009Q1") & (qh_df.index <= "2025Q4")].copy()
+    # 4. Verificare empirică auxiliară (OLS-HAC) a blocurilor QPM (2009Q1..end_q_hist) & Primă Risc Suveran (2007..anchor_year)
+    qh_sub = qh_df.loc[(qh_df.index >= "2009Q1") & (qh_df.index <= end_q_hist)].copy()
     real_rate_gap = (0.55 * qh_sub["robor_3m_pct"] + 0.45 * qh_sub["ircc_proxy_pct"]) - qh_sub["pi_all_4q_pct"] - 1.75
     is_aux = _run_aux_ols(
         "is_curve_ols",
@@ -338,10 +343,10 @@ def run_all_paper_diagnostics(save: bool = True) -> dict[str, Any]:
         ),
     )
 
-    a_sub = a_df.loc[(a_df.index >= 2007) & (a_df.index <= 2025)].copy()
+    a_sub = a_df.loc[(a_df.index >= 2007) & (a_df.index <= anchor_year)].copy()
     spread_aux = _run_aux_ols(
         "sovereign_spread_ols",
-        "Prima de Risc Suveran ROMGB 10Y - Bund 10Y (bps, 2007–2025)",
+        f"Prima de Risc Suveran ROMGB 10Y - Bund 10Y (bps, 2007–{anchor_year})",
         a_sub["sovereign_spread_bps"],
         pd.DataFrame(
             {
@@ -388,7 +393,7 @@ def run_all_paper_diagnostics(save: bool = True) -> dict[str, Any]:
         ("2009–2014 (Post-criză)", "2009Q1", "2014Q4"),
         ("2015–2019 (Expansiune)", "2015Q1", "2019Q4"),
         ("2020–2022 (COVID & Energie)", "2020Q1", "2022Q4"),
-        ("2023–2025 (Ajustare & Încetinire)", "2023Q1", "2025Q4"),
+        (f"2023–{anchor_year} (Ajustare & Încetinire)", "2023Q1", last_qh),
     ]
     pot_subperiods = []
     for sp_lbl, q0, q1 in subperiods:

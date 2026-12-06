@@ -5,34 +5,34 @@
       "n_obs": 77,
       "long_run_elasticity": 1.3213896158320944,
       "long_run_r2": 0.9739467859009586,
-      "short_run_dx": 1.067147083689739,
-      "short_run_dx_tstat": 10.249120739047498,
-      "ec_speed_lambda": -0.18415280822261068,
-      "ec_speed_tstat": -3.208567181887879,
+      "short_run_dx": 1.0670306621228984,
+      "short_run_dx_tstat": 10.230831557745779,
+      "ec_speed_lambda": -0.1841736890139118,
+      "ec_speed_tstat": -3.2099894474107367,
       "extra_params": {
-        "d_real_rate_lag": 0.2694385101523618
+        "d_real_rate_lag": 0.2682948478903565
       },
       "extra_tstats": {
-        "d_real_rate_lag": 1.2204016438199008
+        "d_real_rate_lag": 1.2119909296711204
       },
-      "ecm_r2": 0.6623035688118568
+      "ecm_r2": 0.6622226621901607
     },
     "gfcf_ecm": {
       "sample": "2006Q4..2025Q4",
       "n_obs": 77,
       "long_run_elasticity": 0.8414917279970805,
       "long_run_r2": 0.6460989714963152,
-      "short_run_dx": 1.090983892530305,
-      "short_run_dx_tstat": 3.1025322126336023,
-      "ec_speed_lambda": -0.2030681600155002,
-      "ec_speed_tstat": -1.712585886302949,
+      "short_run_dx": 1.0915385308873424,
+      "short_run_dx_tstat": 3.1044489682187066,
+      "ec_speed_lambda": -0.20315169402266936,
+      "ec_speed_tstat": -1.7125994737840127,
       "extra_params": {
-        "d_real_rate_lag": 0.4408700208921354
+        "d_real_rate_lag": 0.44269144516587383
       },
       "extra_tstats": {
-        "d_real_rate_lag": 0.8945971188355267
+        "d_real_rate_lag": 0.897337202443514
       },
-      "ecm_r2": 0.2628849010014366
+      "ecm_r2": 0.26293479503810047
     },
     "exports_ecm": {
       "sample": "2006Q2..2025Q4",
@@ -93,15 +93,15 @@
   "calibrated": {
     "cons_priv": {
       "lr_elast_gdp": 1.15,
-      "sr_elast_gdp": 1.067147083689739,
+      "sr_elast_gdp": 1.0670306621228984,
       "semi_elast_real_rate": -0.05,
-      "ec_speed": -0.18415280822261068
+      "ec_speed": -0.1841736890139118
     },
     "gfcf": {
       "lr_elast_gdp": 0.9,
-      "sr_elast_gdp": 1.090983892530305,
+      "sr_elast_gdp": 1.0915385308873424,
       "semi_elast_real_rate": -0.1,
-      "ec_speed": -0.2030681600155002
+      "ec_speed": -0.20315169402266936
     },
     "exports": {
       "lr_elast_ea20": 2.5,

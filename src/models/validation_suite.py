@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
+from src.models.horizon import detect_last_complete_qpm_quarter
 from src.models.qpm_engine import IDX, N_VARS, VARS, build_qpm_linear_system, load_qpm_params, solve_qpm_path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -42,14 +43,16 @@ def compute_historical_shock_decomposition(
     hist_df: pd.DataFrame,
     params: dict[str, Any],
     start_q: str = "2015Q1",
-    end_q: str = "2025Q4",
+    end_q: str | None = None,
 ) -> pd.DataFrame:
     """
-    Calculează descompunerea istorică exactă a șocurilor structurale pe 2015Q1–2025Q4:
+    Calculează descompunerea istorică exactă a șocurilor structurale pe start_q..end_q:
       shocks = A @ x_obs - b_base
     și rezolvă contribuția fiecărui grup de șocuri prin liniaritate A^{-1} rhs_k.
     """
     ss = params["steady_state"]
+    if end_q is None:
+        end_q = detect_last_complete_qpm_quarter(hist_df)
     sub = hist_df.loc[start_q:end_q].copy()
     T = len(sub)
     start_pos = hist_df.index.get_loc(start_q)
@@ -139,18 +142,22 @@ def run_out_of_sample_backtest(
     hist_df: pd.DataFrame,
     params: dict[str, Any],
     first_origin: str = "2016Q1",
-    last_origin: str = "2023Q4",
+    last_origin: str | None = None,
     horizons: tuple[int, ...] = (1, 4, 8),
 ) -> pd.DataFrame:
     """
-    Backtesting pseudo-real-time out-of-sample (origini 2016Q1–2023Q4) pentru
+    Backtesting pseudo-real-time out-of-sample (origini 2016Q1..last_origin) pentru
     Output Gap (y_hat), Inflație 4Q (pi_4q) și ROBOR 3M (i_robor), comparativ cu Random Walk și AR(1).
     """
     ss = params["steady_state"]
     all_q = list(hist_df.index)
     start_i = all_q.index(first_origin)
-    end_i = all_q.index(last_origin)
     max_h = max(horizons)
+    if last_origin is None:
+        last_q = detect_last_complete_qpm_quarter(hist_df)
+        end_i = all_q.index(last_q) - max_h
+    else:
+        end_i = all_q.index(last_origin)
     sim_T = 24
 
     records: list[dict[str, Any]] = []

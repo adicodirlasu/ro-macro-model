@@ -176,4 +176,14 @@ python3 -m src.reports.build_github_site
 python3 -m src.reports.build_github_site --ga4-id G-XXXXXXXXXX
 ```
 
+---
+
+## Reîmprospătare Trimestrială Automată (`refresh_quarterly`)
+
+Modelul dispune de un pipeline complet automatizat cu **orizont mobil dinamic** (ancoră istorică detectată automat din datele Eurostat și BCE SDMX, plus 6 ani de prognoză anuală FPP și 24 trimestre QPM), racordare automată a seriilor IAPC/HICP rebazate (`prc_hicp_midx` `I15` + `prc_hicp_minr` `I25` 2025=100) și gate de calitate strict (`Zero-Checks` + suită completă de teste unitare):
+
+- **Orchestrator local / CI:** `python3 -m src.refresh_quarterly` (opțional `--sync-onedrive` pentru copierea Research Paper PDF în folderul părinte OneDrive și `--skip-fetch` pentru rulare offline). Produce `outputs/data_vintage.json` și `outputs/quarterly_refresh_summary.md`.
+- **GitHub Actions (Cloud):** [`.github/workflows/quarterly_refresh.yml`](.github/workflows/quarterly_refresh.yml) rulează trimestrial pe **25 Ianuarie, 25 Aprilie, 25 Iulie și 25 Octombrie** la `06:00 UTC` (sau manual via `workflow_dispatch`), re-estimează modelul, regenerează toate livrabilele și publică automat pe `main` și GitHub Pages **doar dacă 100% din verificări și teste trec**.
+- **Automatizare locală Antigravity (`RO-FPP/QPM Quarterly Macro Refresh`):** programată trimestrial la `10:00 Europe/Bucharest` (25 Ian/Apr/Iul/Oct) pentru sincronizarea completă în OneDrive și sumarul executiv local.
+
 

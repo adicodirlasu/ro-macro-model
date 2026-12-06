@@ -61,6 +61,8 @@ class TestGithubSite(unittest.TestCase):
             "Consolidare EDP",
             "EDP Consolidation",
             "126 / 126 PASS",
+            "Actualizat:",
+            "Updated:",
         ):
             self.assertIn(token, html_text)
 

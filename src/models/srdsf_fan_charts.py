@@ -8,17 +8,20 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from src.models.horizon import detect_last_complete_year
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 
 
-def estimate_historical_shock_cov(a_df: pd.DataFrame) -> np.ndarray:
+def estimate_historical_shock_cov(a_df: pd.DataFrame, anchor_year: int | None = None) -> np.ndarray:
     """
-    Estimează matricea de covarianță empirică a inovațiilor anuale (2007–2025) pe vectorul:
+    Estimează matricea de covarianță empirică a inovațiilor anuale (2007–anchor_year) pe vectorul:
       [dg_real_pp, dinfl_pp, dspread_bps, de_fx_pct, dpb_pp]
     cu winsorizare blândă la ±2.5 SD pentru atenuarea outlierului 2020.
     """
-    sub = a_df.loc[2006:2025].copy()
+    end_yr = anchor_year if anchor_year is not None else detect_last_complete_year(a_df)
+    sub = a_df.loc[2006:end_yr].copy()
     innov = pd.DataFrame({
         "dg_real": sub["gdp_real_yoy_pct"].diff(),
         "dinfl": sub["hicp_ro_all_yoy_pct"].diff(),
@@ -46,17 +49,18 @@ def run_srdsf_monte_carlo(
     seed: int = 42,
 ) -> pd.DataFrame:
     """Rulează n_sims simulări Monte Carlo corelate în jurul traiectoriilor cuplate FPP↔QPM."""
-    cov = estimate_historical_shock_cov(a_df)
+    anchor_year = detect_last_complete_year(a_df)
+    cov = estimate_historical_shock_cov(a_df, anchor_year=anchor_year)
     rng = np.random.default_rng(seed)
 
-    r25 = a_df.loc[2025]
-    d_2025_pct = float(r25["gov_debt_pct_gdp"])
-    y_2025_nom = float(r25["gdp_nom_nsa_mln_ron"])
-    d_2025_tot = float(r25["gov_debt_mln_ron"])
-    alpha_fx_2025 = float(r25.get("gov_debt_fx_share_pct", 52.86)) / 100.0
-    e_2025_eop = float(r25["eur_ron_eop"])
-    d_2024_tot = float(a_df.loc[2024, "gov_debt_mln_ron"])
-    i_eff_2025 = float(r25["gov_interest_mln_ron"]) / d_2024_tot
+    r_anch = a_df.loc[anchor_year]
+    d_anch_pct = float(r_anch["gov_debt_pct_gdp"])
+    y_anch_nom = float(r_anch["gdp_nom_nsa_mln_ron"])
+    d_anch_tot = float(r_anch["gov_debt_mln_ron"])
+    alpha_fx_anch = float(r_anch.get("gov_debt_fx_share_pct", 52.86)) / 100.0
+    e_anch_eop = float(r_anch["eur_ron_eop"])
+    d_prev_yr_tot = float(a_df.loc[anchor_year - 1, "gov_debt_mln_ron"])
+    i_eff_anch = float(r_anch["gov_interest_mln_ron"]) / d_prev_yr_tot
 
     rows: list[dict[str, Any]] = []
 
@@ -70,12 +74,12 @@ def run_srdsf_monte_carlo(
         eps = rng.multivariate_normal(mean=np.zeros(5), cov=cov, size=(n_sims, H))
 
         for s in range(n_sims):
-            d_prev_pct = d_2025_pct
-            d_prev_tot = d_2025_tot
-            y_prev_nom = y_2025_nom
-            alpha_fx = alpha_fx_2025
-            i_eff_prev = i_eff_2025
-            e_eop_prev = e_2025_eop
+            d_prev_pct = d_anch_pct
+            d_prev_tot = d_anch_tot
+            y_prev_nom = y_anch_nom
+            alpha_fx = alpha_fx_anch
+            i_eff_prev = i_eff_anch
+            e_eop_prev = e_anch_eop
 
             for h_idx, yr in enumerate(years):
                 base_row = fpp_df.loc[yr]
@@ -87,7 +91,7 @@ def run_srdsf_monte_carlo(
                 y_nom = y_prev_nom * (1.0 + g_nom)
 
                 # Curs EoP cu șoc corelat față de variația baseline
-                e_base_prev = e_2025_eop if h_idx == 0 else float(fpp_df.loc[years[h_idx - 1], "eur_ron_eop"])
+                e_base_prev = e_anch_eop if h_idx == 0 else float(fpp_df.loc[years[h_idx - 1], "eur_ron_eop"])
                 base_de_pct = (float(base_row["eur_ron_eop"]) / e_base_prev - 1.0) * 100.0
                 e_eop = e_eop_prev * (1.0 + (base_de_pct + de_pct) / 100.0)
                 eps_fx = e_eop / e_eop_prev - 1.0
@@ -119,7 +123,7 @@ def run_srdsf_monte_carlo(
             prob_stab = (
                 float(np.mean(debt_paths[:, h_idx] <= debt_paths[:, h_idx - 1]) * 100.0)
                 if h_idx > 0
-                else float(np.mean(vals <= d_2025_pct) * 100.0)
+                else float(np.mean(vals <= d_anch_pct) * 100.0)
             )
             rows.append({
                 "scenario": sc_name,

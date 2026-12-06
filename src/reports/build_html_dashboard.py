@@ -28,7 +28,8 @@ from src.reports.phase5_data import (
     PALETTE,
     SCENARIO_ORDER,
     SCENARIO_SHORT,
-    extract_anchor_2025,
+    extract_anchor,
+    get_horizon_meta,
     load_phase5_bundle,
 )
 
@@ -42,48 +43,52 @@ def _fig_to_spec_json(fig: Any) -> str:
 
 
 def _build_kpi_cards_html(bundle: dict[str, Any]) -> str:
-    """Construiește cele 6 carduri KPI executive (2025 vs. 2030/2031 Baseline și EDP)."""
-    a25 = extract_anchor_2025(bundle)
+    """Construiește cele 6 carduri KPI executive (Ancoră vs. orizontul final Baseline și EDP)."""
+    hm = get_horizon_meta(bundle)
+    anch = hm["anchor_year"]
+    h_mid, h_end = hm["h_mid"], hm["h_end"]
+    a_anch = extract_anchor(bundle)
     sum_df = bundle["summary_df"].set_index(["scenario", "year"])
-    b30 = sum_df.loc[("baseline", 2030)]
-    e30 = sum_df.loc[("edp_adjustment", 2030)]
-    b31 = sum_df.loc[("baseline", 2031)]
-    e31 = sum_df.loc[("edp_adjustment", 2031)]
+    b_mid = sum_df.loc[("baseline", h_mid)]
+    e_mid = sum_df.loc[("edp_adjustment", h_mid)]
+    b_end = sum_df.loc[("baseline", h_end)]
+    e_end = sum_df.loc[("edp_adjustment", h_end)]
+    spread_diff = int(round(e_mid["sovereign_spread_bps"] - b_mid["sovereign_spread_bps"]))
 
     cards = [
         (
-            "Creștere PIB Real (2030)",
-            f"+{e30['gdp_real_yoy_pct']:.2f}%",
-            f"EDP | Baseline: +{b30['gdp_real_yoy_pct']:.2f}% (2025: +{a25['gdp_real_yoy_pct']:.2f}%)",
+            f"Creștere PIB Real ({h_mid})",
+            f"+{e_mid['gdp_real_yoy_pct']:.2f}%",
+            f"EDP | Baseline: +{b_mid['gdp_real_yoy_pct']:.2f}% ({anch}: +{a_anch['gdp_real_yoy_pct']:.2f}%)",
             PALETTE["blue"],
         ),
         (
-            "Inflație IAPC (2030)",
-            f"{e30['inflation_ro_pct']:.2f}%",
-            f"EDP în ținta BNR | Baseline: {b30['inflation_ro_pct']:.2f}% (2025: {a25['inflation_ro_pct']:.2f}%)",
+            f"Inflație IAPC ({h_mid})",
+            f"{e_mid['inflation_ro_pct']:.2f}%",
+            f"EDP în ținta BNR | Baseline: {b_mid['inflation_ro_pct']:.2f}% ({anch}: {a_anch['inflation_ro_pct']:.2f}%)",
             PALETTE["green"],
         ),
         (
-            "Deficit SEC 2010 (2030)",
-            f"{e30['gov_bal_pct_gdp']:.2f}%",
-            f"EDP <3% PIB | Baseline: {b30['gov_bal_pct_gdp']:.2f}% (2025: {a25['gov_bal_pct_gdp']:.2f}%)",
+            f"Deficit SEC 2010 ({h_mid})",
+            f"{e_mid['gov_bal_pct_gdp']:.2f}%",
+            f"EDP <3% PIB | Baseline: {b_mid['gov_bal_pct_gdp']:.2f}% ({anch}: {a_anch['gov_bal_pct_gdp']:.2f}%)",
             PALETTE["green"],
         ),
         (
-            "Datorie Publică (2031)",
-            f"{e31['gov_debt_pct_gdp']:.2f}%",
-            f"EDP stabilizată | Baseline: {b31['gov_debt_pct_gdp']:.2f}% (2025: {a25['gov_debt_pct_gdp']:.2f}%)",
+            f"Datorie Publică ({h_end})",
+            f"{e_end['gov_debt_pct_gdp']:.2f}%",
+            f"EDP stabilizată | Baseline: {b_end['gov_debt_pct_gdp']:.2f}% ({anch}: {a_anch['gov_debt_pct_gdp']:.2f}%)",
             PALETTE["red"],
         ),
         (
-            "Spread Suveran 10Y (2030)",
-            f"{e30['sovereign_spread_bps']:.0f} bps",
-            f"EDP (-228 bps vs Baseline {b30['sovereign_spread_bps']:.0f} bps)",
+            f"Spread Suveran 10Y ({h_mid})",
+            f"{e_mid['sovereign_spread_bps']:.0f} bps",
+            f"EDP ({spread_diff} bps vs Baseline {b_mid['sovereign_spread_bps']:.0f} bps)",
             PALETTE["navy"],
         ),
         (
             "Audit Contabil (Zero-Checks)",
-            "126 / 126",
+            f"{hm['n_zc_pass']} / {hm['n_zc']}",
             f"Eroare maximă identități: {float(bundle['zc_df']['abs_error'].max()):.2e} (PASS 100%)",
             PALETTE["gold"],
         ),
@@ -192,6 +197,14 @@ def _build_backtest_table_html(bundle: dict[str, Any]) -> str:
 def build_html_dashboard(output_path: Path = DASHBOARD_OUT) -> Path:
     """Construiește dashboard-ul HTML interactiv complet offline."""
     bundle = load_phase5_bundle()
+    hm = get_horizon_meta(bundle)
+    anch = hm["anchor_year"]
+    h_start, h_mid, h_end = hm["h_start"], hm["h_mid"], hm["h_end"]
+    fan_df = bundle["fan_df"].set_index(["scenario", "year"])
+    fb_end = fan_df.loc[("baseline", h_end)]
+    fe_end = fan_df.loc[("edp_adjustment", h_end)]
+    bt_end_yr = anch - 1
+    vintage_lbl = hm["vintage"].get("generated_date", "live")
     plotly_js = pyo.get_plotlyjs().replace("</script>", "<\\/script>")
 
     figs = {
@@ -256,7 +269,7 @@ def build_html_dashboard(output_path: Path = DASHBOARD_OUT) -> Path:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RO-FPP/QPM — Dashboard Macroeconomic România (2026–2031)</title>
+  <title>RO-FPP/QPM — Dashboard Macroeconomic România ({h_start}–{h_end})</title>
   <style>
     :root {{
       --navy: #0F2942;
@@ -355,13 +368,13 @@ def build_html_dashboard(output_path: Path = DASHBOARD_OUT) -> Path:
 <body>
   <header>
     <div>
-      <h1>Model Macroeconomic Integrat pentru România — RO-FPP / QPM (2026–2031)</h1>
+      <h1>Model Macroeconomic Integrat pentru România — RO-FPP / QPM ({h_start}–{h_end})</h1>
       <p>Programare Financiară FMI (4 Sectoare + SRDSF Monte Carlo) cuplată bidirecțional cu Modelul Trimestrial QPM (BNR)</p>
     </div>
     <div class="badge-row">
-      <span class="badge ok">Zero-Checks: 126/126 PASS</span>
+      <span class="badge ok">Zero-Checks: {hm['n_zc_pass']}/{hm['n_zc']} PASS</span>
       <span class="badge">Convergență FPP↔QPM: &lt; 2e-4</span>
-      <span class="badge">Date live: Eurostat &amp; BCE (Ancoră 2025)</span>
+      <span class="badge">Date live: Eurostat &amp; BCE (Ancoră {anch} | {hm['last_hist_q']} | Refresh {vintage_lbl})</span>
     </div>
   </header>
 
@@ -381,7 +394,7 @@ def build_html_dashboard(output_path: Path = DASHBOARD_OUT) -> Path:
       <div class="panel"><div id="fig_fiscal_debt"></div></div>
       <div class="panel"><div id="fig_ext_rates"></div></div>
       <div class="panel">
-        <h2>Tablou Cantitativ Comparativ al Scenariilor Cuplate (2026–2031)</h2>
+        <h2>Tablou Cantitativ Comparativ al Scenariilor Cuplate ({h_start}–{h_end})</h2>
         <div class="table-wrap">
           <table>
             <thead>
@@ -400,7 +413,7 @@ def build_html_dashboard(output_path: Path = DASHBOARD_OUT) -> Path:
 
     <section id="tab-srdsf" class="tab-pane">
       <div class="note-box">
-        <b>Analiza Stocastică SRDSF (1.000 simulări Monte Carlo corelate Cholesky):</b> În scenariul <b>Baseline</b>, datoria publică mediană atinge <b>75,51% din PIB în 2031</b> (interval P10–P90: 56,7%–96,7%), cu <b>85,5%</b> probabilitate de depășire a pragului Maastricht de 60%. În scenariul de <b>Consolidare EDP</b>, datoria mediană coboară la <b>57,84% din PIB în 2031</b>, iar probabilitatea de stabilizare crește la <b>70,3%</b>.
+        <b>Analiza Stocastică SRDSF (1.000 simulări Monte Carlo corelate Cholesky):</b> În scenariul <b>Baseline</b>, datoria publică mediană atinge <b>{fb_end['p50']:.2f}% din PIB în {h_end}</b> (interval P10–P90: {fb_end['p10']:.1f}%–{fb_end['p90']:.1f}%), cu <b>{fb_end['prob_above_60_pct']:.1f}%</b> probabilitate de depășire a pragului Maastricht de 60%. În scenariul de <b>Consolidare EDP</b>, datoria mediană coboară la <b>{fe_end['p50']:.2f}% din PIB în {h_end}</b>, iar probabilitatea de stabilizare crește la <b>{fe_end['prob_debt_stabilizing_pct']:.1f}%</b>.
       </div>
       <div class="grid-2">
         <div class="panel"><div id="fig_fan_base"></div></div>
@@ -431,7 +444,7 @@ def build_html_dashboard(output_path: Path = DASHBOARD_OUT) -> Path:
         <div class="panel"><div id="fig_bt_all"></div></div>
       </div>
       <div class="panel">
-        <h2>Tabel Validare Backtesting Out-of-Sample RMSE (2017–2024)</h2>
+        <h2>Tabel Validare Backtesting Out-of-Sample RMSE (2017–{bt_end_yr})</h2>
         <div class="table-wrap">
           <table>
             <thead>
@@ -500,11 +513,11 @@ def build_html_dashboard(output_path: Path = DASHBOARD_OUT) -> Path:
           </div>
           <hr style="border:none;border-top:1px solid #DCE3EC;margin:16px 0;" />
           <div style="font-size:12.5px;">
-            <div><b>Rezultat Simulat 2030/2031:</b></div>
-            <div style="margin-top:6px;">Deficit 2030: <b id="simDef30">-</b></div>
-            <div>Datorie 2031: <b id="simDebt31">-</b></div>
-            <div>Inflație 2030: <b id="simInf30">-</b></div>
-            <div>PIB Real 2030: <b id="simGdp30">-</b></div>
+            <div><b>Rezultat Simulat {h_mid}/{h_end}:</b></div>
+            <div style="margin-top:6px;">Deficit {h_mid}: <b id="simDef30">-</b></div>
+            <div>Datorie {h_end}: <b id="simDebt31">-</b></div>
+            <div>Inflație {h_mid}: <b id="simInf30">-</b></div>
+            <div>PIB Real {h_mid}: <b id="simGdp30">-</b></div>
           </div>
         </div>
         <div class="panel">
@@ -635,7 +648,7 @@ def build_html_dashboard(output_path: Path = DASHBOARD_OUT) -> Path:
         {{ x: yrs, y: simDebt, name: "Simulare Datorie", line: {{ color: "#C62828", width: 3 }}, xaxis: "x4", yaxis: "y4" }}
       ];
       const layout = {{
-        title: "Traiectorii Simulate vs. Baseline (2026–2031)",
+        title: `Traiectorii Simulate vs. Baseline (${{yrs[0]}}–${{yrs[yrs.length - 1]}})`,
         height: 510,
         template: "plotly_white",
         grid: {{ rows: 2, columns: 2, pattern: "independent" }},

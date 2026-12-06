@@ -254,4 +254,4 @@ def build_qpm_historical_states(save: bool = True) -> pd.DataFrame:
 
 if __name__ == "__main__":
     df_states = build_qpm_historical_states(save=True)
-    print(df_states.loc["2019Q1":"2026Q2", ["output_gap_mvf_pct", "output_gap_cd_pct", "nawru_pct", "pot_growth_mvf_pct", "robor_3m_pct", "ircc_proxy_pct"]].round(2).to_string())
+    print(df_states.loc["2019Q1":, ["output_gap_mvf_pct", "output_gap_cd_pct", "nawru_pct", "pot_growth_mvf_pct", "robor_3m_pct", "ircc_proxy_pct"]].round(2).to_string())

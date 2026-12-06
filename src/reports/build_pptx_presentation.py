@@ -14,7 +14,8 @@ from src.reports.phase5_data import (
     FIGURE_FILES,
     OUTPUTS_DIR,
     SCENARIO_SHORT,
-    extract_anchor_2025,
+    extract_anchor,
+    get_horizon_meta,
     load_phase5_bundle,
 )
 
@@ -466,7 +467,15 @@ def _static_ooxml_parts(num_slides: int, media_names: list[str]) -> dict[str, by
 
 def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
     """Construiește cele 12 slide-uri 16:9 cu date reale din RO-FPP/QPM."""
-    a25 = extract_anchor_2025(bundle)
+    hm = get_horizon_meta(bundle)
+    anch = hm["anchor_year"]
+    h_start, h_mid, h_end = hm["h_start"], hm["h_mid"], hm["h_end"]
+    h_y3 = hm["horizon"][2] if len(hm["horizon"]) >= 3 else h_mid
+    last_qh = hm["last_hist_q"]
+    d_start, d_end = hm["decomp_start"], hm["decomp_end"]
+    bt_end_yr = anch - 1
+
+    a25 = extract_anchor(bundle)
     sum_df = bundle["summary_df"].set_index(["scenario", "year"])
     fan_df = bundle["fan_df"].set_index(["scenario", "year"])
     qh = bundle["qpm_hist_df"].set_index("quarter")
@@ -475,13 +484,15 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
     bt = bundle["backtest_df"]
     max_zc_err = float(bundle["zc_df"]["abs_error"].max())
 
-    b30 = sum_df.loc[("baseline", 2030)]
-    b31 = sum_df.loc[("baseline", 2031)]
-    e30 = sum_df.loc[("edp_adjustment", 2030)]
-    e31 = sum_df.loc[("edp_adjustment", 2031)]
-    adv30 = sum_df.loc[("adverse_fx_rates", 2030)]
-    fb31 = fan_df.loc[("baseline", 2031)]
-    fe31 = fan_df.loc[("edp_adjustment", 2031)]
+    b30 = sum_df.loc[("baseline", h_mid)]
+    b31 = sum_df.loc[("baseline", h_end)]
+    e30 = sum_df.loc[("edp_adjustment", h_mid)]
+    e31 = sum_df.loc[("edp_adjustment", h_end)]
+    adv30 = sum_df.loc[("adverse_fx_rates", h_mid)]
+    fb31 = fan_df.loc[("baseline", h_end)]
+    fe31 = fan_df.loc[("edp_adjustment", h_end)]
+    spread_diff = int(round(e30["sovereign_spread_bps"] - b30["sovereign_spread_bps"]))
+    p60_diff = fb31["prob_above_60_pct"] - fe31["prob_above_60_pct"]
 
     slides: list[tuple[SlideBuilder, str]] = []
 
@@ -503,14 +514,14 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
         _emu_in(0.85), _emu_in(3.82), _emu_in(11.2), _emu_in(1.10),
         [(
             "Programare Financiară FMI (4 Sectoare + SRDSF Monte Carlo) cuplată bidirecțional cu Modelul Trimestrial QPM (BNR)\n"
-            "Date oficiale Eurostat & BCE (Ancoră 2025) | Proiecții 2026–2031 | 126/126 Zero-Checks PASS",
+            f"Date oficiale Eurostat & BCE (Ancoră {anch}) | Proiecții {h_start}–{h_end} | {hm['n_zc_pass']}/{hm['n_zc']} Zero-Checks PASS",
             15.5, False, "CBD5E1",
         )],
         pad_pt=2,
     )
     pills = [
-        ("Ancoră 2025", f"PIB +{a25['gdp_real_yoy_pct']:.2f}% | Deficit {a25['gov_bal_pct_gdp']:.2f}% | Datorie {a25['gov_debt_pct_gdp']:.2f}%"),
-        ("Țintă EDP 2030", f"Deficit {e30['gov_bal_pct_gdp']:.2f}% | Inflație {e30['inflation_ro_pct']:.2f}% | Datorie 2031: {e31['gov_debt_pct_gdp']:.2f}%"),
+        (f"Ancoră {anch}", f"PIB +{a25['gdp_real_yoy_pct']:.2f}% | Deficit {a25['gov_bal_pct_gdp']:.2f}% | Datorie {a25['gov_debt_pct_gdp']:.2f}%"),
+        (f"Țintă EDP {h_mid}", f"Deficit {e30['gov_bal_pct_gdp']:.2f}% | Inflație {e30['inflation_ro_pct']:.2f}% | Datorie {h_end}: {e31['gov_debt_pct_gdp']:.2f}%"),
         ("Audit Numeric", f"Solver QPM ~1e-15 | Convergență <2e-4 | Max Zero-Check {max_zc_err:.2e}"),
     ]
     for i, (ptitle, pdesc) in enumerate(pills):
@@ -526,12 +537,12 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
 
     # --- SLIDE 2: SUMAR EXECUTIV & KPI CHEIE ---
     s2 = SlideBuilder(2)
-    s2.add_header_footer("Sumar Executiv — Mesajul Central și Indicatorii Cheie", "Comparație Ancoră 2025 vs. Scenariile Cuplate 2030/2031 (Baseline vs. Consolidare EDP)")
+    s2.add_header_footer("Sumar Executiv — Mesajul Central și Indicatorii Cheie", f"Comparație Ancoră {anch} vs. Scenariile Cuplate {h_mid}/{h_end} (Baseline vs. Consolidare EDP)")
     kpi_cards = [
-        ("Creștere PIB Real 2030", f"+{e30['gdp_real_yoy_pct']:.2f}% (EDP)", f"Baseline: +{b30['gdp_real_yoy_pct']:.2f}% | 2025: +{a25['gdp_real_yoy_pct']:.2f}%\nEDP 2031 urcă la +{e31['gdp_real_yoy_pct']:.2f}% (crowding-in)", "1E5B88"),
-        ("Inflație IAPC Medie 2030", f"{e30['inflation_ro_pct']:.2f}% (EDP)", f"Ancorată în banda BNR 2,5% ± 1 pp\nBaseline rămâne la {b30['inflation_ro_pct']:.2f}%", "2E7D32"),
-        ("Sold SEC 2010 în 2030", f"{e30['gov_bal_pct_gdp']:.2f}% PIB", f"EDP sub pragul de 3% (2025: {a25['gov_bal_pct_gdp']:.2f}%)\nBaseline persistă la {b30['gov_bal_pct_gdp']:.2f}% PIB", "2E7D32"),
-        ("Datorie Publică în 2031", f"{e31['gov_debt_pct_gdp']:.2f}% PIB", f"EDP sub 60% | Baseline urcă la {b31['gov_debt_pct_gdp']:.2f}%\nSpread 2030: {e30['sovereign_spread_bps']:.0f} vs {b30['sovereign_spread_bps']:.0f} bps (-228 bps)", "C62828"),
+        (f"Creștere PIB Real {h_mid}", f"+{e30['gdp_real_yoy_pct']:.2f}% (EDP)", f"Baseline: +{b30['gdp_real_yoy_pct']:.2f}% | {anch}: +{a25['gdp_real_yoy_pct']:.2f}%\nEDP {h_end} urcă la +{e31['gdp_real_yoy_pct']:.2f}% (crowding-in)", "1E5B88"),
+        (f"Inflație IAPC Medie {h_mid}", f"{e30['inflation_ro_pct']:.2f}% (EDP)", f"Ancorată în banda BNR 2,5% ± 1 pp\nBaseline rămâne la {b30['inflation_ro_pct']:.2f}%", "2E7D32"),
+        (f"Sold SEC 2010 în {h_mid}", f"{e30['gov_bal_pct_gdp']:.2f}% PIB", f"EDP sub pragul de 3% ({anch}: {a25['gov_bal_pct_gdp']:.2f}%)\nBaseline persistă la {b30['gov_bal_pct_gdp']:.2f}% PIB", "2E7D32"),
+        (f"Datorie Publică în {h_end}", f"{e31['gov_debt_pct_gdp']:.2f}% PIB", f"EDP sub 60% | Baseline urcă la {b31['gov_debt_pct_gdp']:.2f}%\nSpread {h_mid}: {e30['sovereign_spread_bps']:.0f} vs {b30['sovereign_spread_bps']:.0f} bps ({spread_diff} bps)", "C62828"),
     ]
     for i, (kt, kv, kd, kc) in enumerate(kpi_cards):
         kx = _emu_in(0.45 + i * 3.15)
@@ -546,8 +557,8 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
         _emu_in(0.45), _emu_in(3.55), _emu_in(12.43), _emu_in(2.75),
         [
             ("Concluzii Executive cheie din simularea RO-FPP/QPM:", 14.0, True, "0F2942"),
-            (f"1. Fără consolidare post-2026 (Baseline), deficitul structural ridicat (-6,2%..-7,4% PIB) împinge datoria publică la {b31['gov_debt_pct_gdp']:.2f}% în 2031 (mediană Monte Carlo {fb31['p50']:.2f}%), menținând spread-ul suveran la ~500 bps și ROBOR 3M spre 10%.", 12.0, False, "1E293B"),
-            (f"2. Pachetul EDP (<3% PIB până în 2030) reduce prima de risc suveran cu 228 bps, readuce inflația în ținta BNR ({e30['inflation_ro_pct']:.2f}% în 2030) și permite relaxarea ROBOR 3M spre {e30['robor_3m_pct']:.2f}%, stimulând creditul privat (+29%–32%).", 12.0, False, "1E293B"),
+            (f"1. Fără consolidare (Baseline), deficitul structural ridicat ({b30['gov_bal_pct_gdp']:.2f}% PIB) împinge datoria publică la {b31['gov_debt_pct_gdp']:.2f}% în {h_end} (mediană Monte Carlo {fb31['p50']:.2f}%), menținând spread-ul suveran la ~{b30['sovereign_spread_bps']:.0f} bps.", 12.0, False, "1E293B"),
+            (f"2. Pachetul EDP (<3% PIB până în {h_mid}) reduce prima de risc suveran cu {abs(spread_diff)} bps, readuce inflația în ținta BNR ({e30['inflation_ro_pct']:.2f}% în {h_mid}) și permite relaxarea ROBOR 3M spre {e30['robor_3m_pct']:.2f}%.", 12.0, False, "1E293B"),
             (f"3. Vulnerabilitate majoră: ponderea datoriei valutare ({a25['gov_debt_fx_share_pct']:.2f}%) amplifică șocurile de curs — în scenariul Advers, EUR/RON urcă la {adv30['eur_ron_avg']:.2f} și PIB-ul stagnează (-0,03% în 2028).", 12.0, False, "1E293B"),
             ("4. Absorbția granturilor UE (PNRR & Coeziune, 1,8%–2,6% PIB) asigură finanțarea non-generatoare de datorie a contului curent (-5,9%..-6,6% PIB) și adecvarea rezervelor BNR peste 130%–210% din metrica FMI ARA.", 12.0, False, "1E293B"),
         ],
@@ -562,7 +573,7 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
     s3.add_textbox(
         _emu_in(0.45), _emu_in(1.25), _emu_in(4.85), _emu_in(3.65),
         [
-            ("STRATUL 1: FPP ANUAL (2026–2031)", 14.0, True, "FFFFFF"),
+            (f"STRATUL 1: FPP ANUAL ({h_start}–{h_end})", 14.0, True, "FFFFFF"),
             ("• Sector Real: Identitate PIB utilizări + ecuații ECM (Consum, FBCF, Export, Import) + multiplicatori fiscali diferențiați.", 11.0, False, "E2E8F0"),
             ("• Sector Fiscal SEC 2010: Venituri endogene, cheltuieli, datorie dual-currency (RON/EUR 52,9%), primă de risc suveran, GFN.", 11.0, False, "E2E8F0"),
             ("• Sector Extern: Balanța de plăți, fonduri UE în Contul de Capital, rezerve BNR și metrica FMI ARA.", 11.0, False, "E2E8F0"),
@@ -671,7 +682,7 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
 
     # --- SLIDE 6: PIB POTENȚIAL, OUTPUT GAP & NAWRU ---
     s6 = SlideBuilder(6)
-    s6.add_header_footer("PIB Potențial, Output Gap și Șomaj NAWRU (2005–2026)", "Convergență ridicată între Filtrul Multivariat Kalman (MVF) și Funcția de Producție Cobb-Douglas")
+    s6.add_header_footer(f"PIB Potențial, Output Gap și Șomaj NAWRU (2005–{last_qh[:4]})", "Convergență ridicată între Filtrul Multivariat Kalman (MVF) și Funcția de Producție Cobb-Douglas")
     s6.add_picture_fit(FIGURE_FILES["mvf_gap"], "image1.png", _emu_in(0.40), _emu_in(1.18), _emu_in(8.35), _emu_in(5.20))
     s6.add_textbox(
         _emu_in(8.90), _emu_in(1.25), _emu_in(3.98), _emu_in(5.05),
@@ -679,8 +690,8 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
             ("Constatări Empirice Cheie", 14.0, True, "0F2942"),
             (f"• Șocul COVID (2020Q2): ambele metode surprind contracția bruscă a output gap-ului: {qh.loc['2020Q2','output_gap_mvf_pct']:.2f}% (MVF) și {qh.loc['2020Q2','output_gap_cd_pct']:.2f}% (Cobb-Douglas).", 11.0, False, "1E293B"),
             (f"• Supraîncălzire 2022–2023: gap pozitiv de +{qh.loc['2022Q4','output_gap_mvf_pct']:.2f}% în 2022Q4, alimentând presiunile inflaționiste Core.", 11.0, False, "1E293B"),
-            (f"• Încetinirea 2025Q4–2026Q2: gap-ul coboară de la {qh.loc['2025Q4','output_gap_mvf_pct']:.2f}% la {qh.loc['2026Q2','output_gap_mvf_pct']:.2f}% (MVF) și {qh.loc['2026Q2','output_gap_cd_pct']:.2f}% (CD).", 11.0, False, "1E293B"),
-            (f"• Piața muncii 2026Q2: șomajul ILO urcă la {qh.loc['2026Q2','unemp_ilo_sa_pct']:.1f}% peste NAWRU ({qh.loc['2026Q2','nawru_pct']:.2f}%), reducând treptat presiunile salariale ULC.", 11.0, False, "1E293B"),
+            (f"• Dinamica recentă ({last_qh}): gap-ul este {qh.loc[last_qh,'output_gap_mvf_pct']:.2f}% (MVF) și {qh.loc[last_qh,'output_gap_cd_pct']:.2f}% (CD).", 11.0, False, "1E293B"),
+            (f"• Piața muncii ({last_qh}): șomaj ILO {qh.loc[last_qh,'unemp_ilo_sa_pct']:.1f}% vs. NAWRU ({qh.loc[last_qh,'nawru_pct']:.2f}%).", 11.0, False, "1E293B"),
             ("• Creștere potențială estimată curentă: ~2,2%–2,5%/an.", 11.0, True, "1E5B88"),
         ],
         fill_hex="F8FAFC", line_hex="DCE3EC", pad_pt=10, rounded=True,
@@ -706,7 +717,7 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
 
     # --- SLIDE 8: DECOMPUNERE ISTORICĂ & BACKTESTING ---
     s8 = SlideBuilder(8)
-    s8.add_header_footer("Validare Empirică: Decompunere Istorică & Backtesting OOS", "Reconstrucție exactă 2015Q1–2025Q4 (eroare ≤ 2e-14) și performanță față de RW / AR(1)")
+    s8.add_header_footer("Validare Empirică: Decompunere Istorică & Backtesting OOS", f"Reconstrucție exactă {d_start}–{d_end} (eroare ≤ 2e-14) și performanță față de RW / AR(1)")
     s8.add_picture_fit(FIGURE_FILES["decomp"], "image3.png", _emu_in(0.40), _emu_in(1.18), _emu_in(7.50), _emu_in(5.15))
 
     bt_excl = bt[bt["sample"] == "excl_2020"]
@@ -723,7 +734,7 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
     s8.add_textbox(
         _emu_in(8.05), _emu_in(4.55), _emu_in(4.83), _emu_in(1.75),
         [
-            ("Sinteză Validare (32 origini 2017–2024)", 12.0, True, "0F2942"),
+            (f"Sinteză Validare (origini 2017–{bt_end_yr})", 12.0, True, "0F2942"),
             ("• Output Gap (8T excl. 2020): Theil's U = 0,643 (QPM bate net RW și AR(1)).\n• Inflație 4Q (1T): Theil's U = 0,925.\n• Decompunere: șocurile de ofertă/energie domină 2021–2023; politica BNR dezinflatează în 2023–2024.", 10.2, False, "1E293B"),
         ],
         fill_hex="EFF6FF", line_hex="1E5B88", pad_pt=7, rounded=True,
@@ -732,15 +743,15 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
 
     # --- SLIDE 9: SCENARII CUPLATE 2026–2031 ---
     s9 = SlideBuilder(9)
-    s9.add_header_footer("Scenarii Cuplate 2026–2031: Traiectorii Macroeconomice", "Baseline (Politici legiferate) vs. Program Consolidare EDP (<3% PIB) vs. Stres Advers")
+    s9.add_header_footer(f"Scenarii Cuplate {h_start}–{h_end}: Traiectorii Macroeconomice", "Baseline (Politici legiferate) vs. Program Consolidare EDP (<3% PIB) vs. Stres Advers")
     s9.add_picture_fit(FIGURE_FILES["scenarios"], "image4.png", _emu_in(0.40), _emu_in(1.18), _emu_in(8.35), _emu_in(5.20))
     s9.add_textbox(
         _emu_in(8.90), _emu_in(1.25), _emu_in(3.98), _emu_in(5.05),
         [
             ("Dinamica Comparată", 14.0, True, "0F2942"),
-            (f"• Baseline (albastru): fără măsuri noi, deficitul stagnează la {b30['gov_bal_pct_gdp']:.2f}% (2030), iar datoria urcă la {b31['gov_debt_pct_gdp']:.2f}% PIB. Inflația rămâne ridicată ({b30['inflation_ro_pct']:.2f}%).", 11.0, False, "1E5B88"),
-            (f"• Consolidare EDP (verde): ajustare graduală 2027–2030 coboară deficitul la {e30['gov_bal_pct_gdp']:.2f}% (2030), ancorează inflația la {e30['inflation_ro_pct']:.2f}% și aduce datoria sub 60% în 2031 ({e31['gov_debt_pct_gdp']:.2f}%).", 11.0, False, "2E7D32"),
-            (f"• Stres Advers (roșu): recesiune UE + depreciere + spread +150 bps determină recesiune în 2027–2028 (-0,91% / -0,03%) și EUR/RON spre {adv30['eur_ron_avg']:.2f}.", 11.0, False, "C62828"),
+            (f"• Baseline (albastru): fără măsuri noi, deficitul stagnează la {b30['gov_bal_pct_gdp']:.2f}% ({h_mid}), iar datoria urcă la {b31['gov_debt_pct_gdp']:.2f}% PIB. Inflația rămâne ridicată ({b30['inflation_ro_pct']:.2f}%).", 11.0, False, "1E5B88"),
+            (f"• Consolidare EDP (verde): ajustare graduală coboară deficitul la {e30['gov_bal_pct_gdp']:.2f}% ({h_mid}), ancorează inflația la {e30['inflation_ro_pct']:.2f}% și aduce datoria la {e31['gov_debt_pct_gdp']:.2f}% în {h_end}.", 11.0, False, "2E7D32"),
+            (f"• Stres Advers (roșu): recesiune UE + depreciere + spread +150 bps împing cursul EUR/RON spre {adv30['eur_ron_avg']:.2f} și cresc presiunea pe datorie.", 11.0, False, "C62828"),
         ],
         fill_hex="F8FAFC", line_hex="DCE3EC", pad_pt=10, rounded=True,
     )
@@ -748,8 +759,8 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
 
     # --- SLIDE 10: TABLOU COMPARATIV CANTITATIV ---
     s10 = SlideBuilder(10)
-    s10.add_header_footer("Tablou Comparativ Cantitativ al Scenariilor (2025–2031)", "Indicatori cheie din modelul cuplat bidirecțional FPP ↔ QPM")
-    tbl_headers = ["Indicator (% sau nivel)", "2025*", "2026 Base", "2028 Base", "2030 Base", "2031 Base", "2028 EDP", "2030 EDP", "2031 EDP", "2030 Adv."]
+    s10.add_header_footer(f"Tablou Comparativ Cantitativ al Scenariilor ({anch}–{h_end})", "Indicatori cheie din modelul cuplat bidirecțional FPP ↔ QPM")
+    tbl_headers = ["Indicator (% sau nivel)", f"{anch}*", f"{h_start} Base", f"{h_y3} Base", f"{h_mid} Base", f"{h_end} Base", f"{h_y3} EDP", f"{h_mid} EDP", f"{h_end} EDP", f"{h_mid} Adv."]
     metrics_spec = [
         ("Creștere PIB real (%)", "gdp_real_yoy_pct", "{:+.2f}%"),
         ("Inflație IAPC medie (%)", "inflation_ro_pct", "{:.2f}%"),
@@ -765,9 +776,9 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
         ("Curs mediu EUR/RON", "eur_ron_avg", "{:.3f}"),
     ]
     cols_lookup = [
-        ("baseline", 2026), ("baseline", 2028), ("baseline", 2030), ("baseline", 2031),
-        ("edp_adjustment", 2028), ("edp_adjustment", 2030), ("edp_adjustment", 2031),
-        ("adverse_fx_rates", 2030),
+        ("baseline", h_start), ("baseline", h_y3), ("baseline", h_mid), ("baseline", h_end),
+        ("edp_adjustment", h_y3), ("edp_adjustment", h_mid), ("edp_adjustment", h_end),
+        ("adverse_fx_rates", h_mid),
     ]
     tbl_rows = []
     for m_lbl, m_col, m_fmt in metrics_spec:
@@ -784,13 +795,13 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
 
     # --- SLIDE 11: SRDSF MONTE CARLO FAN CHARTS ---
     s11 = SlideBuilder(11)
-    s11.add_header_footer("Riscul Datoriei Publice — SRDSF Monte Carlo Fan Charts", "1.000 simulări corelate Cholesky (2026–2031): distribuție P10–P90 și probabilități de prag")
+    s11.add_header_footer("Riscul Datoriei Publice — SRDSF Monte Carlo Fan Charts", f"1.000 simulări corelate Cholesky ({h_start}–{h_end}): distribuție P10–P90 și probabilități de prag")
     s11.add_picture_fit(FIGURE_FILES["fan_charts"], "image5.png", _emu_in(0.40), _emu_in(1.18), _emu_in(8.35), _emu_in(5.20))
 
     s11.add_textbox(
         _emu_in(8.90), _emu_in(1.25), _emu_in(3.98), _emu_in(2.40),
         [
-            ("Baseline 2031 (Fără consolidare)", 13.0, True, "1E5B88"),
+            (f"Baseline {h_end} (Fără consolidare)", 13.0, True, "1E5B88"),
             (f"• Mediană P50: {fb31['p50']:.2f}% PIB", 11.5, True, "0F2942"),
             (f"• Interval P10–P90: {fb31['p10']:.1f}% – {fb31['p90']:.1f}%", 11.0, False, "1E293B"),
             (f"• P(Datorie > 60%): {fb31['prob_above_60_pct']:.1f}%", 11.0, True, "C62828"),
@@ -801,10 +812,10 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
     s11.add_textbox(
         _emu_in(8.90), _emu_in(3.85), _emu_in(3.98), _emu_in(2.45),
         [
-            ("Consolidare EDP 2031 (<3% PIB)", 13.0, True, "2E7D32"),
+            (f"Consolidare EDP {h_end} (<3% PIB)", 13.0, True, "2E7D32"),
             (f"• Mediană P50: {fe31['p50']:.2f}% PIB", 11.5, True, "0F2942"),
             (f"• Interval P10–P90: {fe31['p10']:.1f}% – {fe31['p90']:.1f}%", 11.0, False, "1E293B"),
-            (f"• P(Datorie > 60%): {fe31['prob_above_60_pct']:.1f}% (-40,8 pp vs Base)", 11.0, True, "2E7D32"),
+            (f"• P(Datorie > 60%): {fe31['prob_above_60_pct']:.1f}% (-{p60_diff:.1f} pp vs Base)", 11.0, True, "2E7D32"),
             (f"• P(Datorie > 75%): {fe31['prob_above_75_pct']:.1f}% | P(Stab): {fe31['prob_debt_stabilizing_pct']:.1f}%", 10.5, False, "334155"),
         ],
         fill_hex="F0FDF4", line_hex="2E7D32", pad_pt=8, rounded=True,
@@ -813,7 +824,7 @@ def _build_slides(bundle: dict[str, Any]) -> list[tuple[SlideBuilder, str]]:
 
     # --- SLIDE 12: CONCLUZII & RECOMANDĂRI ---
     s12 = SlideBuilder(12)
-    s12.add_header_footer("Concluzii și Recomandări de Politică Economică (2026–2031)", "Mix optim de politici și operaționalizarea livrabilelor RO-FPP/QPM")
+    s12.add_header_footer(f"Concluzii și Recomandări de Politică Economică ({h_start}–{h_end})", "Mix optim de politici și operaționalizarea livrabilelor RO-FPP/QPM")
     pillars = [
         ("1. Politică Fiscală & Planul EDP",
          "• Respectarea ajustării graduale 2027–2030 (<3% în 2030) prin colectare fiscală (+0,40..0,55 pp) și controlul cheltuielilor curente (-0,45..0,60 pp), protejând investițiile publice UE (multiplicator 0,95).", "2E7D32"),

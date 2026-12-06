@@ -10,78 +10,90 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from src.models.horizon import (
+    detect_last_complete_year,
+    lookup_horizon_param,
+    lookup_year_param,
+    resolve_forecast_horizon,
+)
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = PROJECT_ROOT / "config"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
 
 
-def _load_base_2025(a_df: pd.DataFrame, anchors: dict[str, Any]) -> dict[str, float]:
-    """Extrage condițiile inițiale (stocuri și fluxuri) din ultimul an istoric complet (2025)."""
-    r25 = a_df.loc[2025]
-    y_nom = float(r25["gdp_nom_nsa_mln_ron"])
-    e_avg = float(r25["eur_ron_avg"])
-    e_eop = float(r25["eur_ron_eop"])
+def _load_base_anchor(a_df: pd.DataFrame, anchors: dict[str, Any], anchor_year: int) -> dict[str, float]:
+    """Extrage condițiile inițiale (stocuri și fluxuri) din ultimul an istoric complet."""
+    r_anch = a_df.loc[anchor_year]
+    y_nom = float(r_anch["gdp_nom_nsa_mln_ron"])
+    e_avg = float(r_anch["eur_ron_avg"])
+    e_eop = float(r_anch["eur_ron_eop"])
     y_eur = y_nom / e_avg
 
-    c_p = float(r25["cons_priv_nom_nsa_mln_ron"])
-    c_g = float(r25["cons_gov_nom_nsa_mln_ron"])
-    gfcf_tot = float(r25["gfcf_tot_inv_nom_nsa_mln_ron"])
-    gfcf = float(r25["gfcf_nom_nsa_mln_ron"])
+    c_p = float(r_anch["cons_priv_nom_nsa_mln_ron"])
+    c_g = float(r_anch["cons_gov_nom_nsa_mln_ron"])
+    gfcf_tot = float(r_anch["gfcf_tot_inv_nom_nsa_mln_ron"])
+    gfcf = float(r_anch["gfcf_nom_nsa_mln_ron"])
     inv_chg = gfcf_tot - gfcf
-    i_g = float(r25["gov_inv_mln_ron"])
+    i_g = float(r_anch["gov_inv_mln_ron"])
     i_p = gfcf - i_g
-    x_ron = float(r25["exports_nom_nsa_mln_ron"])
-    m_ron = float(r25["imports_nom_nsa_mln_ron"])
+    x_ron = float(r_anch["exports_nom_nsa_mln_ron"])
+    m_ron = float(r_anch["imports_nom_nsa_mln_ron"])
 
-    # Fiscal 2025
-    gov_rev = float(r25["gov_rev_mln_ron"])
-    gov_exp = float(r25["gov_exp_mln_ron"])
-    gov_bal = float(r25["gov_bal_mln_ron"])
-    tax_indir = float(r25["gov_tax_prod_vat_mln_ron"])
-    tax_dir = float(r25["gov_tax_inc_wealth_mln_ron"])
-    soc_contrib = float(r25["gov_soc_contrib_mln_ron"])
+    # Fiscal
+    gov_rev = float(r_anch["gov_rev_mln_ron"])
+    gov_exp = float(r_anch["gov_exp_mln_ron"])
+    gov_bal = float(r_anch["gov_bal_mln_ron"])
+    tax_indir = float(r_anch["gov_tax_prod_vat_mln_ron"])
+    tax_dir = float(r_anch["gov_tax_inc_wealth_mln_ron"])
+    soc_contrib = float(r_anch["gov_soc_contrib_mln_ron"])
     rev_other = gov_rev - (tax_indir + tax_dir + soc_contrib)
 
-    comp_emp = float(r25["gov_comp_emp_mln_ron"])
-    soc_ben = float(r25["gov_soc_ben_mln_ron"])
-    gov_int = float(r25["gov_interest_mln_ron"])
+    comp_emp = float(r_anch["gov_comp_emp_mln_ron"])
+    soc_ben = float(r_anch["gov_soc_ben_mln_ron"])
+    gov_int = float(r_anch["gov_interest_mln_ron"])
     exp_other = gov_exp - (comp_emp + soc_ben + i_g + gov_int)
 
-    # Datorie 2025
-    d_tot = float(r25["gov_debt_mln_ron"])
-    alpha_fx = float(r25.get("gov_debt_fx_share_pct", 52.86)) / 100.0
+    # Datorie
+    d_tot = float(r_anch["gov_debt_mln_ron"])
+    alpha_fx = float(r_anch.get("gov_debt_fx_share_pct", 52.86)) / 100.0
     d_fx_eur = (d_tot * alpha_fx) / e_eop
     d_ron = d_tot * (1.0 - alpha_fx)
 
-    # Extern 2025
-    bop_goods = float(r25["bop_goods_mln_eur"])
-    bop_serv = float(r25["bop_services_mln_eur"])
+    # Extern
+    bop_goods = float(r_anch["bop_goods_mln_eur"])
+    bop_serv = float(r_anch["bop_services_mln_eur"])
     bop_gs = bop_goods + bop_serv
-    bop_in1 = float(r25["bop_prim_inc_mln_eur"])
-    bop_in2 = float(r25["bop_sec_inc_mln_eur"])
-    bop_ca = float(r25["bop_ca_mln_eur"])
-    bop_ka = float(r25["bop_ka_mln_eur"])
+    bop_in1 = float(r_anch["bop_prim_inc_mln_eur"])
+    bop_in2 = float(r_anch["bop_sec_inc_mln_eur"])
+    bop_ca = float(r_anch["bop_ca_mln_eur"])
+    bop_ka = float(r_anch["bop_ka_mln_eur"])
 
     na_net_x_eur = (x_ron - m_ron) / e_avg
     na_bop_gs_bridge_eur = bop_gs - na_net_x_eur
 
-    reserves_eur = float(r25.get("reserves_mln_eur", 77232.4))
-    portf_liab_eur = float(r25.get("iip_portf_liab_mln_eur", 99037.2))
-    other_liab_eur = float(r25.get("iip_other_liab_mln_eur", 81277.7))
+    reserves_eur = float(r_anch.get("reserves_mln_eur", 77232.4))
+    portf_liab_eur = float(r_anch.get("iip_portf_liab_mln_eur", 99037.2))
+    other_liab_eur = float(r_anch.get("iip_other_liab_mln_eur", 81277.7))
 
-    # Monetar 2025 (din manual dacă există, altfel din ancoră explicită)
-    m3 = float(r25["m3_mln_ron"]) if "m3_mln_ron" in r25 and pd.notna(r25["m3_mln_ron"]) else float(anchors["m3_2025_fallback_mln_ron"])
-    nfa = float(r25["nfa_mln_ron"]) if "nfa_mln_ron" in r25 and pd.notna(r25["nfa_mln_ron"]) else m3 * float(anchors["nfa_2025_fallback_share_m3"])
-    dc_g = float(r25["dc_gov_mln_ron"]) if "dc_gov_mln_ron" in r25 and pd.notna(r25["dc_gov_mln_ron"]) else m3 * float(anchors["dc_gov_2025_fallback_share_m3"])
-    oin = float(r25["oin_mln_ron"]) if "oin_mln_ron" in r25 and pd.notna(r25["oin_mln_ron"]) else m3 * float(anchors.get("oin_2025_fallback_share_m3", -0.18))
+    # Monetar (din manual dacă există, altfel din ancoră explicită scalată cu PIB nominal)
+    if anchor_year > 2025 and 2025 in a_df.index and pd.notna(a_df.loc[2025, "gdp_nom_nsa_mln_ron"]):
+        m3_scale = y_nom / float(a_df.loc[2025, "gdp_nom_nsa_mln_ron"])
+    else:
+        m3_scale = 1.0
+    m3_fallback = float(anchors["m3_2025_fallback_mln_ron"]) * m3_scale
+    m3 = float(r_anch["m3_mln_ron"]) if "m3_mln_ron" in r_anch and pd.notna(r_anch["m3_mln_ron"]) else m3_fallback
+    nfa = float(r_anch["nfa_mln_ron"]) if "nfa_mln_ron" in r_anch and pd.notna(r_anch["nfa_mln_ron"]) else m3 * float(anchors["nfa_2025_fallback_share_m3"])
+    dc_g = float(r_anch["dc_gov_mln_ron"]) if "dc_gov_mln_ron" in r_anch and pd.notna(r_anch["dc_gov_mln_ron"]) else m3 * float(anchors["dc_gov_2025_fallback_share_m3"])
+    oin = float(r_anch["oin_mln_ron"]) if "oin_mln_ron" in r_anch and pd.notna(r_anch["oin_mln_ron"]) else m3 * float(anchors.get("oin_2025_fallback_share_m3", -0.18))
     dc_priv = m3 - nfa - dc_g + oin
 
-    # Rata efectivă a dobânzii implicite pe datorie 2025
-    d_2024 = float(a_df.loc[2024, "gov_debt_mln_ron"])
-    i_eff_2025 = (gov_int / d_2024) * 100.0
+    # Rata efectivă a dobânzii implicite pe datorie în anul ancoră
+    d_prev = float(a_df.loc[anchor_year - 1, "gov_debt_mln_ron"])
+    i_eff_anch = (gov_int / d_prev) * 100.0
     i_fx_eff = float(anchors["initial_i_fx_eff_pct"])
-    i_ron_eff = (i_eff_2025 - alpha_fx * i_fx_eff) / max(1.0 - alpha_fx, 0.2)
+    i_ron_eff = (i_eff_anch - alpha_fx * i_fx_eff) / max(1.0 - alpha_fx, 0.2)
 
     return {
         "y_nom": y_nom,
@@ -114,8 +126,8 @@ def _load_base_2025(a_df: pd.DataFrame, anchors: dict[str, Any]) -> dict[str, fl
         "alpha_fx": alpha_fx,
         "i_ron_eff": i_ron_eff,
         "i_fx_eff": i_fx_eff,
-        "romgb_10y": float(r25["romgb_10y_pct"]),
-        "robor_3m": float(r25["robor_3m_pct"]),
+        "romgb_10y": float(r_anch["romgb_10y_pct"]),
+        "robor_3m": float(r_anch["robor_3m_pct"]),
         "bop_gs": bop_gs,
         "bop_in1": bop_in1,
         "bop_in2": bop_in2,
@@ -133,6 +145,11 @@ def _load_base_2025(a_df: pd.DataFrame, anchors: dict[str, Any]) -> dict[str, fl
     }
 
 
+def _load_base_2025(a_df: pd.DataFrame, anchors: dict[str, Any]) -> dict[str, float]:
+    """Wrapper de compatibilitate pentru încărcarea ancorei 2025."""
+    return _load_base_anchor(a_df, anchors, anchor_year=2025)
+
+
 def simulate_fpp_scenario(
     scenario_name: str,
     config: dict[str, Any],
@@ -142,8 +159,10 @@ def simulate_fpp_scenario(
     tol: float = 1e-7,
     qpm_override: dict[int, dict[str, float]] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
-    """Simulează un scenariu complet FPP (4 sectoare) + SRDSF pe 2026–2031 cu buclă Gauss-Seidel."""
-    horizon: list[int] = [int(y) for y in config["horizon"]]
+    """Simulează un scenariu complet FPP (4 sectoare) + SRDSF pe orizontul rolling cu buclă Gauss-Seidel."""
+    anchor_year = detect_last_complete_year(a_df)
+    n_years = int(config.get("horizon_years", len(config.get("horizon", [2026, 2027, 2028, 2029, 2030, 2031]))))
+    horizon: list[int] = resolve_forecast_horizon(a_df, n_years=n_years)
     anchors = config["structural_anchors"]
     ext = config["common_external"]
     scen = config["scenarios"][scenario_name]
@@ -151,31 +170,46 @@ def simulate_fpp_scenario(
 
     mult = anchors["multipliers"]
     rp = anchors["risk_premium"]
-    prev = _load_base_2025(a_df, anchors)
+    prev = _load_base_anchor(a_df, anchors, anchor_year=anchor_year)
 
     rows: list[dict[str, Any]] = []
     zc_rows: list[dict[str, Any]] = []
     conv_stats: list[dict[str, Any]] = []
 
-    for yr in horizon:
+    for h_idx, yr in enumerate(horizon):
         ov = qpm_override.get(yr, {}) if qpm_override else {}
         # Ipoteze exogene pentru anul yr (sau valori endogene din QPM dacă există override)
-        pot_g = float(scen["potential_growth_pct"][yr])
-        pi_ro = float(ov.get("inflation_ro_pct", scen["inflation_ro_pct"][yr]))
-        e_avg = float(ov.get("eur_ron_avg", scen["eur_ron_avg"][yr]))
-        e_eop = float(ov.get("eur_ron_eop", scen["eur_ron_eop"][yr]))
+        pot_g = lookup_horizon_param(scen, "potential_growth_pct", yr, h_idx, anchor_year, default=2.5)
+        pi_ro = float(ov.get("inflation_ro_pct", lookup_horizon_param(scen, "inflation_ro_pct", yr, h_idx, anchor_year, default=2.7)))
+        if "eur_ron_avg" in ov:
+            e_avg = float(ov["eur_ron_avg"])
+        elif anchor_year > 2025:
+            e_avg = prev["e_eop"] * (1.006 if h_idx == 0 else 1.012)
+            if h_idx == 1 and scen.get("rolling_offsets", {}).get("fx_shock_pct_h1"):
+                e_avg *= 1.0 + float(scen["rolling_offsets"]["fx_shock_pct_h1"]) / 100.0
+        else:
+            e_avg = lookup_year_param(scen["eur_ron_avg"], yr)
 
-        ea_g = float(ext["ea20_real_growth_pct"][yr]) + float(scen["external_growth_shock_pp"][yr])
-        ea_pi = float(ext["ea20_inflation_pct"][yr])
-        euribor_3m = float(ext["euribor_3m_pct"][yr])
-        bund_10y = float(ext["bund_10y_pct"][yr])
-        ka_pct_gdp = max(0.2, float(ext["eu_ka_grants_pct_gdp"][yr]) + float(scen["eu_grants_shock_pp"][yr]))
-        fdi_pct_gdp = float(ext["fdi_net_inflow_pct_gdp"][yr])
+        if "eur_ron_eop" in ov:
+            e_eop = float(ov["eur_ron_eop"])
+        elif anchor_year > 2025:
+            e_eop = e_avg * 1.008
+        else:
+            e_eop = lookup_year_param(scen["eur_ron_eop"], yr)
 
-        tax_pol_pp = float(scen["tax_policy_pp"][yr])
-        curr_drift_pp = float(scen["curr_exp_drift_pp"][yr])
-        ig_pct_gdp_target = float(scen["gov_inv_pct_gdp"][yr])
-        prem_shock_bps = float(scen["risk_premium_shock_bps"][yr])
+        ext_g_shock = lookup_horizon_param(scen, "external_growth_shock_pp", yr, h_idx, anchor_year, default=0.0)
+        ea_g = lookup_year_param(ext["ea20_real_growth_pct"], yr) + ext_g_shock
+        ea_pi = lookup_year_param(ext["ea20_inflation_pct"], yr)
+        euribor_3m = lookup_year_param(ext["euribor_3m_pct"], yr)
+        bund_10y = lookup_year_param(ext["bund_10y_pct"], yr)
+        eu_grants_shock = lookup_horizon_param(scen, "eu_grants_shock_pp", yr, h_idx, anchor_year, default=0.0)
+        ka_pct_gdp = max(0.2, lookup_year_param(ext["eu_ka_grants_pct_gdp"], yr) + eu_grants_shock)
+        fdi_pct_gdp = lookup_year_param(ext["fdi_net_inflow_pct_gdp"], yr)
+
+        tax_pol_pp = lookup_horizon_param(scen, "tax_policy_pp", yr, h_idx, anchor_year, default=0.0)
+        curr_drift_pp = lookup_horizon_param(scen, "curr_exp_drift_pp", yr, h_idx, anchor_year, default=0.0)
+        ig_pct_gdp_target = lookup_horizon_param(scen, "gov_inv_pct_gdp", yr, h_idx, anchor_year, default=4.5)
+        prem_shock_bps = lookup_horizon_param(scen, "risk_premium_shock_bps", yr, h_idx, anchor_year, default=0.0)
 
         # Stări inițiale pentru iterația Gauss-Seidel a anului yr
         g_real = pot_g
@@ -264,7 +298,7 @@ def simulate_fpp_scenario(
                 + float(mult["gov_transfers"]) * imp_tr
                 + float(mult["taxes"]) * tax_pol_pp
             )
-            ext_impact_pp = 0.35 * float(scen["external_growth_shock_pp"][yr])
+            ext_impact_pp = 0.35 * ext_g_shock
             rate_drag_pp = -0.15 * max(0.0, (sov_spread_bps - float(rp["base_spread_bps"])) / 100.0)
             if "gdp_real_yoy_pct" in ov:
                 g_real = float(ov["gdp_real_yoy_pct"])

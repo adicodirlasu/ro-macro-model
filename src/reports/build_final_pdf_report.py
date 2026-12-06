@@ -14,7 +14,8 @@ from src.reports.phase5_data import (
     SCENARIO_ORDER,
     SCENARIO_SHORT,
     encode_png_data_uri,
-    extract_anchor_2025,
+    extract_anchor,
+    get_horizon_meta,
     load_phase5_bundle,
 )
 
@@ -138,24 +139,26 @@ def _table_convergence(bundle: dict[str, Any]) -> str:
 
 
 def _table_scenario_block(bundle: dict[str, Any], scenario: str) -> str:
-    """Generează tabelul anual detaliat (2025 realizat + 2026–2031) pentru un scenariu."""
-    a25 = extract_anchor_2025(bundle)
+    """Generează tabelul anual detaliat (ultimul an realizat + orizont prognoză) pentru un scenariu."""
+    hm = get_horizon_meta(bundle)
+    anch_yr = hm["anchor_year"]
+    a_anch = extract_anchor(bundle)
     fpp = bundle["coupled_fpp"][scenario].sort_values("year")
     rows = [
         "<tr class='anchor-row'>"
-        "<td><b>2025*</b></td>"
-        f"<td>{_fmt_num(a25['gdp_real_yoy_pct'], 2, True)}%</td>"
-        f"<td>{a25['inflation_ro_pct']:.2f}%</td>"
-        f"<td>{a25['gov_rev_pct_gdp']:.2f}%</td>"
-        f"<td>{a25['gov_exp_pct_gdp']:.2f}%</td>"
-        f"<td>{a25['gov_bal_pct_gdp']:.2f}%</td>"
-        f"<td>{a25['gov_debt_pct_gdp']:.2f}%</td>"
+        f"<td><b>{anch_yr}*</b></td>"
+        f"<td>{_fmt_num(a_anch['gdp_real_yoy_pct'], 2, True)}%</td>"
+        f"<td>{a_anch['inflation_ro_pct']:.2f}%</td>"
+        f"<td>{a_anch['gov_rev_pct_gdp']:.2f}%</td>"
+        f"<td>{a_anch['gov_exp_pct_gdp']:.2f}%</td>"
+        f"<td>{a_anch['gov_bal_pct_gdp']:.2f}%</td>"
+        f"<td>{a_anch['gov_debt_pct_gdp']:.2f}%</td>"
         f"<td>—</td>"
-        f"<td>{a25['bop_ca_pct_gdp']:.2f}%</td>"
-        f"<td>{a25['reserves_bn_eur']:.1f}</td>"
-        f"<td>{a25['robor_3m_pct']:.2f}%</td>"
-        f"<td>{a25['romgb_10y_pct']:.2f}%</td>"
-        f"<td>{a25['eur_ron_avg']:.3f}</td>"
+        f"<td>{a_anch['bop_ca_pct_gdp']:.2f}%</td>"
+        f"<td>{a_anch['reserves_bn_eur']:.1f}</td>"
+        f"<td>{a_anch['robor_3m_pct']:.2f}%</td>"
+        f"<td>{a_anch['romgb_10y_pct']:.2f}%</td>"
+        f"<td>{a_anch['eur_ron_avg']:.3f}</td>"
         "<td>—</td>"
         "</tr>"
     ]
@@ -208,23 +211,30 @@ def _table_srdsf(bundle: dict[str, Any]) -> str:
 def build_report_html(html_path: Path = TMP_HTML_PATH) -> Path:
     """Construiește fișierul HTML complet offline pentru compilarea în PDF."""
     bundle = load_phase5_bundle()
-    a25 = extract_anchor_2025(bundle)
+    hm = get_horizon_meta(bundle)
+    anch = hm["anchor_year"]
+    h_start, h_mid, h_end = hm["h_start"], hm["h_mid"], hm["h_end"]
+    q_start, q_end, last_qh = hm["q_start"], hm["q_end"], hm["last_hist_q"]
+    d_start, d_end = hm["decomp_start"], hm["decomp_end"]
+    bt_end_yr = anch - 1
+    a25 = extract_anchor(bundle)
     sum_df = bundle["summary_df"].set_index(["scenario", "year"])
     fan_df = bundle["fan_df"].set_index(["scenario", "year"])
     qh = bundle["qpm_hist_df"].set_index("quarter")
 
     imgs = {k: encode_png_data_uri(p) for k, p in FIGURE_FILES.items()}
 
-    b30 = sum_df.loc[("baseline", 2030)]
-    b31 = sum_df.loc[("baseline", 2031)]
-    e30 = sum_df.loc[("edp_adjustment", 2030)]
-    e31 = sum_df.loc[("edp_adjustment", 2031)]
-    adv30 = sum_df.loc[("adverse_fx_rates", 2030)]
-    adv31 = sum_df.loc[("adverse_fx_rates", 2031)]
+    b30 = sum_df.loc[("baseline", h_mid)]
+    b31 = sum_df.loc[("baseline", h_end)]
+    e30 = sum_df.loc[("edp_adjustment", h_mid)]
+    e31 = sum_df.loc[("edp_adjustment", h_end)]
+    adv30 = sum_df.loc[("adverse_fx_rates", h_mid)]
+    adv31 = sum_df.loc[("adverse_fx_rates", h_end)]
 
-    fb31 = fan_df.loc[("baseline", 2031)]
-    fe31 = fan_df.loc[("edp_adjustment", 2031)]
-
+    fb31 = fan_df.loc[("baseline", h_end)]
+    fe31 = fan_df.loc[("edp_adjustment", h_end)]
+    spread_diff = int(round(b30["sovereign_spread_bps"] - e30["sovereign_spread_bps"]))
+    vintage_lbl = hm["vintage"].get("generated_date", "live")
     max_zc_err = float(bundle["zc_df"]["abs_error"].max())
 
     html_content = f"""<!DOCTYPE html>
@@ -237,7 +247,7 @@ def build_report_html(html_path: Path = TMP_HTML_PATH) -> Path:
       size: A4;
       margin: 14mm 14mm 15mm 14mm;
       @top-left {{
-        content: "RO-FPP/QPM — Model Macroeconomic Integrat pentru România (2026–2031)";
+        content: "RO-FPP/QPM — Model Macroeconomic Integrat pentru România ({h_start}–{h_end})";
         font-size: 7.5pt; color: #64748B; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       }}
       @top-right {{
@@ -375,64 +385,64 @@ def build_report_html(html_path: Path = TMP_HTML_PATH) -> Path:
       <h1>Model Macroeconomic Integrat pentru România (RO-FPP / QPM)</h1>
       <div class="cover-line"></div>
       <p class="cover-sub">
-        Arhitectură hibridă pe două straturi combinând Programarea Financiară a Fondului Monetar Internațional (FMI FPP pe 4 sectoare + SRDSF Monte Carlo) cu Modelul Trimestrial de Prognoză și Analiză a Politicii Monetare (QPM / BNR), ancorată pe date live Eurostat și BCE pentru orizontul <b>2026–2031</b>.
+        Arhitectură hibridă pe două straturi combinând Programarea Financiară a Fondului Monetar Internațional (FMI FPP pe 4 sectoare + SRDSF Monte Carlo) cu Modelul Trimestrial de Prognoză și Analiză a Politicii Monetare (QPM / BNR), ancorată pe date live Eurostat și BCE pentru orizontul <b>{h_start}–{h_end}</b> (vintage: {vintage_lbl}).
       </p>
       <div class="cover-kpi-grid">
         <div class="cover-kpi">
-          <div class="lbl">Ancoră Istorică 2025 (Realizat)</div>
+          <div class="lbl">Ancoră Istorică {anch} (Realizat)</div>
           <div class="val">PIB +{a25['gdp_real_yoy_pct']:.2f}% | Deficit {a25['gov_bal_pct_gdp']:.2f}%</div>
           <div class="desc">PIB nominal {a25['gdp_nom_bn_ron']:.1f} mld. RON | IAPC {a25['inflation_ro_pct']:.2f}% | Datorie {a25['gov_debt_pct_gdp']:.2f}% PIB ({a25['gov_debt_fx_share_pct']:.1f}% FX)</div>
         </div>
         <div class="cover-kpi">
-          <div class="lbl">Scenariul Baseline 2030 / 2031 (Fără măsuri noi)</div>
+          <div class="lbl">Scenariul Baseline {h_mid} / {h_end} (Fără măsuri noi)</div>
           <div class="val">Datorie {b31['gov_debt_pct_gdp']:.2f}% | Deficit {b30['gov_bal_pct_gdp']:.2f}%</div>
-          <div class="desc">Inflație 2030: {b30['inflation_ro_pct']:.2f}% | Spread 2030: {b30['sovereign_spread_bps']:.0f} bps | Probabilitate datorie &gt;60% în 2031: {fb31['prob_above_60_pct']:.1f}%</div>
+          <div class="desc">Inflație {h_mid}: {b30['inflation_ro_pct']:.2f}% | Spread {h_mid}: {b30['sovereign_spread_bps']:.0f} bps | Probabilitate datorie &gt;60% în {h_end}: {fb31['prob_above_60_pct']:.1f}%</div>
         </div>
         <div class="cover-kpi">
-          <div class="lbl">Scenariul Consolidare EDP 2030 / 2031</div>
+          <div class="lbl">Scenariul Consolidare EDP {h_mid} / {h_end}</div>
           <div class="val">Deficit {e30['gov_bal_pct_gdp']:.2f}% | Datorie {e31['gov_debt_pct_gdp']:.2f}%</div>
-          <div class="desc">Inflație 2030: {e30['inflation_ro_pct']:.2f}% (ancorată BNR) | Spread 2030: {e30['sovereign_spread_bps']:.0f} bps | Prob. stabilizare 2031: {fe31['prob_debt_stabilizing_pct']:.1f}%</div>
+          <div class="desc">Inflație {h_mid}: {e30['inflation_ro_pct']:.2f}% (ancorată BNR) | Spread {h_mid}: {e30['sovereign_spread_bps']:.0f} bps | Prob. stabilizare {h_end}: {fe31['prob_debt_stabilizing_pct']:.1f}%</div>
         </div>
         <div class="cover-kpi">
           <div class="lbl">Validare Empirică &amp; Consistență Contabilă</div>
-          <div class="val">126 / 126 Zero-Checks PASS</div>
-          <div class="desc">Eroare maximă identități: {max_zc_err:.2e} | Solver QPM: ~1e-15 | Convergență FPP↔QPM: &lt; 2e-4 (14–17 iterații)</div>
+          <div class="val">{hm['n_zc_pass']} / {hm['n_zc']} Zero-Checks PASS</div>
+          <div class="desc">Eroare maximă identități: {max_zc_err:.2e} | Solver QPM: ~1e-15 | Convergență FPP↔QPM: &lt; 2e-4</div>
         </div>
       </div>
     </div>
     <div class="cover-meta">
       <span>Platformă: RO-FPP/QPM (Python Econometric &amp; RE Engine)</span>
-      <span>Surse primare: Eurostat, BCE, BNR, MFP</span>
-      <span>Orizont proiecție: 2026Q1–2031Q4 (6 ani)</span>
+      <span>Surse primare: Eurostat, BCE, BNR, MFP ({vintage_lbl})</span>
+      <span>Orizont proiecție: {q_start}–{q_end} ({len(hm['horizon'])} ani)</span>
     </div>
   </section>
 
   <!-- SUMAR EXECUTIV -->
   <h1 class="chap">Sumar Executiv</h1>
   <p>
-    Acest raport prezintă metodologia detaliată, rezultatele estimărilor econometrice și de filtrare structurală, bateria completă de validare empirică și proiecțiile integrate <b>2026–2031</b> pentru economia României realizate prin modelul <b>RO-FPP/QPM</b>. Sistemul reproduce standardul analitic al misiunilor Fondului Monetar Internațional (<i>Financial Programming and Policies</i> — FPP și <i>Sovereign Risk and Debt Sustainability Framework</i> — SRDSF) și îl cuplează bidirecțional cu un model neo-keynesian trimestrial cu anticipații raționale de tip <i>Quarterly Projection Model</i> (QPM), calibrat pe specificul regimului de țintire a inflației al Băncii Naționale a României (2,5% ± 1 pp) și al mecanismului de transmisie bancară prin <b>ROBOR 3M</b> și <b>IRCC</b>.
+    Acest raport prezintă metodologia detaliată, rezultatele estimărilor econometrice și de filtrare structurală, bateria completă de validare empirică și proiecțiile integrate <b>{h_start}–{h_end}</b> pentru economia României realizate prin modelul <b>RO-FPP/QPM</b>. Sistemul reproduce standardul analitic al misiunilor Fondului Monetar Internațional (<i>Financial Programming and Policies</i> — FPP și <i>Sovereign Risk and Debt Sustainability Framework</i> — SRDSF) și îl cuplează bidirecțional cu un model neo-keynesian trimestrial cu anticipații raționale de tip <i>Quarterly Projection Model</i> (QPM), calibrat pe specificul regimului de țintire a inflației al Băncii Naționale a României (2,5% ± 1 pp) și al mecanismului de transmisie bancară prin <b>ROBOR 3M</b> și <b>IRCC</b>.
   </p>
 
   <div class="callout ok">
-    <b>Mesajul Central de Politică Economică:</b> România intră în orizontul 2026–2031 cu o creștere economică de <b>+{a25['gdp_real_yoy_pct']:.2f}%</b> în 2025, un deficit bugetar SEC 2010 de <b>{a25['gov_bal_pct_gdp']:.2f}% din PIB</b> (după vârful de -9,15% din 2024), o datorie publică de <b>{a25['gov_debt_pct_gdp']:.2f}% din PIB</b> (cu pondere ridicată în valută, <b>{a25['gov_debt_fx_share_pct']:.2f}%</b>) și un deficit de cont curent de <b>{a25['bop_ca_pct_gdp']:.2f}% din PIB</b>. Fără o consolidare fiscală susținută post-2026 (scenariul <i>Baseline</i>), deficitul rămâne persistent în zona <b>-6,2% .. -7,4% din PIB</b>, datoria publică urcă la <b>{b31['gov_debt_pct_gdp']:.2f}% din PIB în 2031</b> (mediană Monte Carlo {fb31['p50']:.2f}%), iar prima de risc suveran de aproape 500–526 bps menține inflația la 6,6% în 2030 și cursul EUR/RON spre 6,03. În contrast, implementarea pachetului de <b>Consolidare EDP</b> readuce deficitul sub pragul de 3% (<b>{e30['gov_bal_pct_gdp']:.2f}%</b> în 2030), coboară datoria publică pe o traiectorie descendentă la <b>{e31['gov_debt_pct_gdp']:.2f}% în 2031</b>, ancorează inflația la <b>{e30['inflation_ro_pct']:.2f}%</b> și comprimă spread-ul suveran cu <b>228 bps</b> față de Baseline, accelerând creșterea reală potențială la +3,42% în 2031 prin efect de <i>crowding-in</i> asupra creditului privat și dobânzilor reale.
+    <b>Mesajul Central de Politică Economică:</b> România intră în orizontul {h_start}–{h_end} cu o creștere economică de <b>+{a25['gdp_real_yoy_pct']:.2f}%</b> în {anch}, un deficit bugetar SEC 2010 de <b>{a25['gov_bal_pct_gdp']:.2f}% din PIB</b>, o datorie publică de <b>{a25['gov_debt_pct_gdp']:.2f}% din PIB</b> (cu pondere ridicată în valută, <b>{a25['gov_debt_fx_share_pct']:.2f}%</b>) și un deficit de cont curent de <b>{a25['bop_ca_pct_gdp']:.2f}% din PIB</b>. Fără o consolidare fiscală susținută (scenariul <i>Baseline</i>), deficitul rămâne persistent în zona <b>{b30['gov_bal_pct_gdp']:.2f}% din PIB</b>, datoria publică urcă la <b>{b31['gov_debt_pct_gdp']:.2f}% din PIB în {h_end}</b> (mediană Monte Carlo {fb31['p50']:.2f}%), iar prima de risc suveran de {b30['sovereign_spread_bps']:.0f} bps menține inflația la {b30['inflation_ro_pct']:.2f}% în {h_mid} și cursul EUR/RON spre {b30['eur_ron_avg']:.2f}. În contrast, implementarea pachetului de <b>Consolidare EDP</b> readuce deficitul sub pragul de 3% (<b>{e30['gov_bal_pct_gdp']:.2f}%</b> în {h_mid}), coboară datoria publică pe o traiectorie descendentă la <b>{e31['gov_debt_pct_gdp']:.2f}% în {h_end}</b>, ancorează inflația la <b>{e30['inflation_ro_pct']:.2f}%</b> și comprimă spread-ul suveran cu <b>{spread_diff} bps</b> față de Baseline, accelerând creșterea reală potențială la +{e31['gdp_real_yoy_pct']:.2f}% în {h_end} prin efect de <i>crowding-in</i> asupra creditului privat și dobânzilor reale.
   </div>
 
   <table>
     <thead>
       <tr>
-        <th>Indicator Cheie</th><th>2025 (Realizat)</th>
-        <th>2026 Baseline</th><th>2030 Baseline</th><th>2031 Baseline</th>
-        <th>2030 EDP</th><th>2031 EDP</th><th>2030 Advers</th>
+        <th>Indicator Cheie</th><th>{anch} (Realizat)</th>
+        <th>{h_start} Baseline</th><th>{h_mid} Baseline</th><th>{h_end} Baseline</th>
+        <th>{h_mid} EDP</th><th>{h_end} EDP</th><th>{h_mid} Advers</th>
       </tr>
     </thead>
     <tbody>
-      <tr><td><b>Creștere PIB real (%)</b></td><td>{_fmt_num(a25['gdp_real_yoy_pct'],2,True)}%</td><td>{_fmt_num(sum_df.loc[('baseline',2026),'gdp_real_yoy_pct'],2,True)}%</td><td>{_fmt_num(b30['gdp_real_yoy_pct'],2,True)}%</td><td>{_fmt_num(b31['gdp_real_yoy_pct'],2,True)}%</td><td>{_fmt_num(e30['gdp_real_yoy_pct'],2,True)}%</td><td>{_fmt_num(e31['gdp_real_yoy_pct'],2,True)}%</td><td>{_fmt_num(adv30['gdp_real_yoy_pct'],2,True)}%</td></tr>
-      <tr><td><b>Inflație IAPC medie (%)</b></td><td>{a25['inflation_ro_pct']:.2f}%</td><td>{sum_df.loc[('baseline',2026),'inflation_ro_pct']:.2f}%</td><td>{b30['inflation_ro_pct']:.2f}%</td><td>{b31['inflation_ro_pct']:.2f}%</td><td>{e30['inflation_ro_pct']:.2f}%</td><td>{e31['inflation_ro_pct']:.2f}%</td><td>{adv30['inflation_ro_pct']:.2f}%</td></tr>
-      <tr><td><b>Sold Bugetar SEC 2010 (% PIB)</b></td><td>{a25['gov_bal_pct_gdp']:.2f}%</td><td>{sum_df.loc[('baseline',2026),'gov_bal_pct_gdp']:.2f}%</td><td>{b30['gov_bal_pct_gdp']:.2f}%</td><td>{b31['gov_bal_pct_gdp']:.2f}%</td><td>{e30['gov_bal_pct_gdp']:.2f}%</td><td>{e31['gov_bal_pct_gdp']:.2f}%</td><td>{adv30['gov_bal_pct_gdp']:.2f}%</td></tr>
-      <tr><td><b>Datorie Publică (% PIB)</b></td><td>{a25['gov_debt_pct_gdp']:.2f}%</td><td>{sum_df.loc[('baseline',2026),'gov_debt_pct_gdp']:.2f}%</td><td>{b30['gov_debt_pct_gdp']:.2f}%</td><td>{b31['gov_debt_pct_gdp']:.2f}%</td><td>{e30['gov_debt_pct_gdp']:.2f}%</td><td>{e31['gov_debt_pct_gdp']:.2f}%</td><td>{adv30['gov_debt_pct_gdp']:.2f}%</td></tr>
-      <tr><td><b>Cont Curent (% PIB)</b></td><td>{a25['bop_ca_pct_gdp']:.2f}%</td><td>{sum_df.loc[('baseline',2026),'bop_ca_pct_gdp']:.2f}%</td><td>{b30['bop_ca_pct_gdp']:.2f}%</td><td>{b31['bop_ca_pct_gdp']:.2f}%</td><td>{e30['bop_ca_pct_gdp']:.2f}%</td><td>{e31['bop_ca_pct_gdp']:.2f}%</td><td>{adv30['bop_ca_pct_gdp']:.2f}%</td></tr>
-      <tr><td><b>Spread Suveran 10Y (bps)</b></td><td>{a25['sovereign_spread_bps']:.0f}</td><td>{sum_df.loc[('baseline',2026),'sovereign_spread_bps']:.0f}</td><td>{b30['sovereign_spread_bps']:.0f}</td><td>{b31['sovereign_spread_bps']:.0f}</td><td>{e30['sovereign_spread_bps']:.0f}</td><td>{e31['sovereign_spread_bps']:.0f}</td><td>{adv30['sovereign_spread_bps']:.0f}</td></tr>
-      <tr><td><b>Curs mediu EUR/RON</b></td><td>{a25['eur_ron_avg']:.3f}</td><td>{sum_df.loc[('baseline',2026),'eur_ron_avg']:.3f}</td><td>{b30['eur_ron_avg']:.3f}</td><td>{b31['eur_ron_avg']:.3f}</td><td>{e30['eur_ron_avg']:.3f}</td><td>{e31['eur_ron_avg']:.3f}</td><td>{adv30['eur_ron_avg']:.3f}</td></tr>
+      <tr><td><b>Creștere PIB real (%)</b></td><td>{_fmt_num(a25['gdp_real_yoy_pct'],2,True)}%</td><td>{_fmt_num(sum_df.loc[('baseline',h_start),'gdp_real_yoy_pct'],2,True)}%</td><td>{_fmt_num(b30['gdp_real_yoy_pct'],2,True)}%</td><td>{_fmt_num(b31['gdp_real_yoy_pct'],2,True)}%</td><td>{_fmt_num(e30['gdp_real_yoy_pct'],2,True)}%</td><td>{_fmt_num(e31['gdp_real_yoy_pct'],2,True)}%</td><td>{_fmt_num(adv30['gdp_real_yoy_pct'],2,True)}%</td></tr>
+      <tr><td><b>Inflație IAPC medie (%)</b></td><td>{a25['inflation_ro_pct']:.2f}%</td><td>{sum_df.loc[('baseline',h_start),'inflation_ro_pct']:.2f}%</td><td>{b30['inflation_ro_pct']:.2f}%</td><td>{b31['inflation_ro_pct']:.2f}%</td><td>{e30['inflation_ro_pct']:.2f}%</td><td>{e31['inflation_ro_pct']:.2f}%</td><td>{adv30['inflation_ro_pct']:.2f}%</td></tr>
+      <tr><td><b>Sold Bugetar SEC 2010 (% PIB)</b></td><td>{a25['gov_bal_pct_gdp']:.2f}%</td><td>{sum_df.loc[('baseline',h_start),'gov_bal_pct_gdp']:.2f}%</td><td>{b30['gov_bal_pct_gdp']:.2f}%</td><td>{b31['gov_bal_pct_gdp']:.2f}%</td><td>{e30['gov_bal_pct_gdp']:.2f}%</td><td>{e31['gov_bal_pct_gdp']:.2f}%</td><td>{adv30['gov_bal_pct_gdp']:.2f}%</td></tr>
+      <tr><td><b>Datorie Publică (% PIB)</b></td><td>{a25['gov_debt_pct_gdp']:.2f}%</td><td>{sum_df.loc[('baseline',h_start),'gov_debt_pct_gdp']:.2f}%</td><td>{b30['gov_debt_pct_gdp']:.2f}%</td><td>{b31['gov_debt_pct_gdp']:.2f}%</td><td>{e30['gov_debt_pct_gdp']:.2f}%</td><td>{e31['gov_debt_pct_gdp']:.2f}%</td><td>{adv30['gov_debt_pct_gdp']:.2f}%</td></tr>
+      <tr><td><b>Cont Curent (% PIB)</b></td><td>{a25['bop_ca_pct_gdp']:.2f}%</td><td>{sum_df.loc[('baseline',h_start),'bop_ca_pct_gdp']:.2f}%</td><td>{b30['bop_ca_pct_gdp']:.2f}%</td><td>{b31['bop_ca_pct_gdp']:.2f}%</td><td>{e30['bop_ca_pct_gdp']:.2f}%</td><td>{e31['bop_ca_pct_gdp']:.2f}%</td><td>{adv30['bop_ca_pct_gdp']:.2f}%</td></tr>
+      <tr><td><b>Spread Suveran 10Y (bps)</b></td><td>{a25['sovereign_spread_bps']:.0f}</td><td>{sum_df.loc[('baseline',h_start),'sovereign_spread_bps']:.0f}</td><td>{b30['sovereign_spread_bps']:.0f}</td><td>{b31['sovereign_spread_bps']:.0f}</td><td>{e30['sovereign_spread_bps']:.0f}</td><td>{e31['sovereign_spread_bps']:.0f}</td><td>{adv30['sovereign_spread_bps']:.0f}</td></tr>
+      <tr><td><b>Curs mediu EUR/RON</b></td><td>{a25['eur_ron_avg']:.3f}</td><td>{sum_df.loc[('baseline',h_start),'eur_ron_avg']:.3f}</td><td>{b30['eur_ron_avg']:.3f}</td><td>{b31['eur_ron_avg']:.3f}</td><td>{e30['eur_ron_avg']:.3f}</td><td>{e31['eur_ron_avg']:.3f}</td><td>{adv30['eur_ron_avg']:.3f}</td></tr>
     </tbody>
   </table>
 
@@ -519,13 +529,13 @@ def build_report_html(html_path: Path = TMP_HTML_PATH) -> Path:
     Notă metodologică: În ecuația exporturilor, estimarea neconstrânsă captează integrarea rapidă a României în lanțurile valorice europene post-aderare (LR=5,31); pentru proiecțiile pe termen mediu 2026–2031, elasticitatea este plafonată prudențial la 2,50, iar semi-elasticitățile la dobânda reală pentru consum (-0,05) și investiții (-0,10) sunt impuse conform semnelor teoretice.
   </p>
 
-  <h2>2.2 Estimarea PIB Potențial, a Output Gap-ului și a NAWRU (2005Q1–2026Q2)</h2>
+  <h2>2.2 Estimarea PIB Potențial, a Output Gap-ului și a NAWRU (2005Q1–{last_qh})</h2>
   <p>
-    Cele două metode independente (Filtru Multivariat Kalman și Funcție de Producție Cobb-Douglas) identifică consistent aceleași cicluri economice majore: supraîncălzirea din 2007–2008, contracția severă din T2 2020 (output gap <b>{qh.loc['2020Q2','output_gap_mvf_pct']:.2f}%</b> MVF vs. <b>{qh.loc['2020Q2','output_gap_cd_pct']:.2f}%</b> CD), redresarea inflaționistă 2022–2023 (+2,95% gap în 2022Q4) și răcirea graduală din 2025Q4–2026Q2 pe fondul ajustării fiscale inițiale (output gap MVF <b>{qh.loc['2025Q4','output_gap_mvf_pct']:.2f}% → {qh.loc['2026Q2','output_gap_mvf_pct']:.2f}%</b>, șomaj ILO {qh.loc['2026Q2','unemp_ilo_sa_pct']:.1f}% față de un NAWRU estimat la {qh.loc['2026Q2','nawru_pct']:.2f}%).
+    Cele două metode independente (Filtru Multivariat Kalman și Funcție de Producție Cobb-Douglas) identifică consistent aceleași cicluri economice majore: supraîncălzirea din 2007–2008, contracția severă din T2 2020 (output gap <b>{qh.loc['2020Q2','output_gap_mvf_pct']:.2f}%</b> MVF vs. <b>{qh.loc['2020Q2','output_gap_cd_pct']:.2f}%</b> CD), redresarea inflaționistă 2022–2023 (+2,95% gap în 2022Q4) și dinamica recentă până în {last_qh} (output gap MVF <b>{qh.loc[last_qh,'output_gap_mvf_pct']:.2f}%</b>, șomaj ILO {qh.loc[last_qh,'unemp_ilo_sa_pct']:.1f}% față de un NAWRU estimat la {qh.loc[last_qh,'nawru_pct']:.2f}%).
   </p>
   <div class="figure-card">
     <img src="{imgs['mvf_gap']}" alt="PIB Potential si Output Gap Romania" />
-    <div class="fig-cap"><b>Figura 1.</b> Evoluția PIB potențial, a output gap-ului (MVF vs. Cobb-Douglas), a șomajului NAWRU și a contribuțiilor factorilor de producție (Capital, Muncă, TFP), 2005Q1–2026Q2.</div>
+    <div class="fig-cap"><b>Figura 1.</b> Evoluția PIB potențial, a output gap-ului (MVF vs. Cobb-Douglas), a șomajului NAWRU și a contribuțiilor factorilor de producție (Capital, Muncă, TFP), 2005Q1–{last_qh}.</div>
   </div>
 
   <!-- CAPITOLUL 3 -->
@@ -549,18 +559,18 @@ def build_report_html(html_path: Path = TMP_HTML_PATH) -> Path:
     <div class="fig-cap"><b>Figura 2.</b> Răspunsul dinamic pe 16 trimestre la cele 5 șocuri canonice: monetar (+100 bps), fiscal (-1 pp PIB), curs (+5%), cerere externă (-1 pp UE) și ofertă energie/TVA.</div>
   </div>
 
-  <h2>3.2 Decompunerea Istorică a Șocurilor (2015Q1–2025Q4)</h2>
+  <h2>3.2 Decompunerea Istorică a Șocurilor ({d_start}–{d_end})</h2>
   <p>
     Utilizând forma matriceală exactă a solver-ului QPM, seria istorică a output gap-ului și a inflației (de-meaned față de ținta BNR de 2,5%) a fost descompusă exact în 6 categorii de factori, cu o eroare de reconstrucție numerică de ordinul <b>&le; 2,0 × 10<sup>-14</sup></b>. Valul inflaționist din 2021–2023 este explicat preponderent de șocurile de ofertă (energie și bunuri alimentare) amplificate de excesul de cerere, în timp ce politica monetară restrictivă a BNR contribuie negativ la deviația inflației din 2023–2024.
   </p>
   <div class="figure-card">
     <img src="{imgs['decomp']}" alt="Decompunere Istorica a Socurilor" />
-    <div class="fig-cap"><b>Figura 3.</b> Decompunerea istorică exactă a output gap-ului și a inflației 4Q pe categorii de șocuri structurale (2015Q1–2025Q4).</div>
+    <div class="fig-cap"><b>Figura 3.</b> Decompunerea istorică exactă a output gap-ului și a inflației 4Q pe categorii de șocuri structurale ({d_start}–{d_end}).</div>
   </div>
 
   <h2>3.3 Backtesting Out-of-Sample (RMSE), Convergența Cuplării și Audit Zero-Checks</h2>
   <p>
-    Evaluarea pseudo-în-timp-real pe 32 de origini trimestriale (2017–2024) arată că QPM depășește atât Random Walk, cât și AR(1) pe orizontul de politică monetară de 8 trimestre pentru output gap (<b>Theil's U = 0,636</b> pe întreg eșantionul și <b>0,643</b> excluzând șocul exogen COVID-2020), precum și pe termen scurt (1T) pentru inflație (<b>Theil's U = 0,921 / 0,925</b>). Pe orizontul 4T–8T al inflației din 2021–2022, eroarea QPM este influențată de șocul exogen neanticipabil al prețurilor energiei, întrucât modelul proiectează fără cunoașterea anticipată a războiului energetic.
+    Evaluarea pseudo-în-timp-real pe origini trimestriale (2017–{bt_end_yr}) arată că QPM depășește atât Random Walk, cât și AR(1) pe orizontul de politică monetară de 8 trimestre pentru output gap, precum și pe termen scurt (1T) pentru inflație. Pe orizonturile 4T–8T ale inflației din 2021–2022, eroarea QPM este influențată de șocul exogen neanticipabil al prețurilor energiei.
   </p>
   <div class="val-split">
     <div>
@@ -585,9 +595,9 @@ def build_report_html(html_path: Path = TMP_HTML_PATH) -> Path:
   </div>
 
   <!-- CAPITOLUL 4 -->
-  <h1 class="chap page-break">Capitolul 4. Proiecții Cuplate 2026–2031: Scenarii Comparate</h1>
+  <h1 class="chap page-break">Capitolul 4. Proiecții Cuplate {h_start}–{h_end}: Scenarii Comparate</h1>
   <p>
-    Modelul cuplat evaluează trei traiectorii macroeconomice distincte până în 2031, pornind de la aceeași ancoră istorică 2025 și ipoteze externe comune (creștere Zona Euro +1,1%..+1,5%, inflație BCE ~2,0%, EURIBOR 3M 2,25%–2,50%, absorbție granturi UE/PNRR 1,7%–2,6% din PIB în scenariile centrale):
+    Modelul cuplat evaluează trei traiectorii macroeconomice distincte până în {h_end}, pornind de la aceeași ancoră istorică {anch} și ipoteze externe comune (creștere Zona Euro +1,1%..+1,5%, inflație BCE ~2,0%, EURIBOR 3M 2,25%–2,50%, absorbție granturi UE/PNRR 1,7%–2,6% din PIB în scenariile centrale):
   </p>
   <ul>
     <li><b>Baseline (Politici legiferate post-2026):</b> Încorporează ajustarea din 2026 (+1,0 pp venituri, -0,45 pp cheltuieli curente, șoc rezidual TVA/energie T1–T2 2026), dar presupune lipsa unor măsuri structurale suplimentare din 2027.</li>
@@ -596,8 +606,8 @@ def build_report_html(html_path: Path = TMP_HTML_PATH) -> Path:
   </ul>
 
   <div class="figure-card compact">
-    <img src="{imgs['scenarios']}" alt="Scenarii Cuplate 2026-2031" />
-    <div class="fig-cap"><b>Figura 4.</b> Comparația traiectoriilor cuplate FPP ↔ QPM pe orizontul 2026–2031 pentru PIB real, Inflație IAPC, Deficit SEC 2010, Datorie Publică, Cont Curent și Curs EUR/RON.</div>
+    <img src="{imgs['scenarios']}" alt="Scenarii Cuplate" />
+    <div class="fig-cap"><b>Figura 4.</b> Comparația traiectoriilor cuplate FPP ↔ QPM pe orizontul {h_start}–{h_end} pentru PIB real, Inflație IAPC, Deficit SEC 2010, Datorie Publică, Cont Curent și Curs EUR/RON.</div>
   </div>
 
   <h2>4.1 Tablou Detaliat — Scenariul 1: Baseline (Politici legiferate)</h2>
@@ -608,7 +618,7 @@ def build_report_html(html_path: Path = TMP_HTML_PATH) -> Path:
     <tbody>{_table_scenario_block(bundle, 'baseline')}</tbody>
   </table>
 
-  <h2>4.2 Tablou Detaliat — Scenariul 2: Consolidare EDP (&lt;3% PIB până în 2030)</h2>
+  <h2>4.2 Tablou Detaliat — Scenariul 2: Consolidare EDP (&lt;3% PIB până în {h_mid})</h2>
   <table class="scen-tbl">
     <thead>
       <tr><th>An</th><th>PIB Real</th><th>IAPC</th><th>Venituri</th><th>Chelt.</th><th>Deficit</th><th>Datorie</th><th>GFN</th><th>CA</th><th>Rez. mld €</th><th>ROBOR 3M</th><th>ROMGB 10Y</th><th>EUR/RON</th><th>Cred. Priv</th></tr>
@@ -631,12 +641,12 @@ def build_report_html(html_path: Path = TMP_HTML_PATH) -> Path:
   <!-- CAPITOLUL 5 -->
   <h1 class="chap page-break">Capitolul 5. Analiza Stocastică SRDSF a Sustenabilității Datoriei (Monte Carlo)</h1>
   <p>
-    Evaluarea riscului suveran utilizează modulul stocastic SRDSF cu <b>1.000 de simulări Monte Carlo</b> corelate pe orizontul 2026–2031, aplicând matricea istorică de covarianță a șocurilor României (creștere reală, rată de dobândă efectivă, depreciere EUR/RON asupra datoriei valutare de 52,9% și derapaj al soldului primar).
+    Evaluarea riscului suveran utilizează modulul stocastic SRDSF cu <b>1.000 de simulări Monte Carlo</b> corelate pe orizontul {h_start}–{h_end}, aplicând matricea istorică de covarianță a șocurilor României (creștere reală, rată de dobândă efectivă, depreciere EUR/RON asupra datoriei valutare și derapaj al soldului primar).
   </p>
 
   <div class="figure-card">
     <img src="{imgs['fan_charts']}" alt="SRDSF Fan Charts Romania" />
-    <div class="fig-cap"><b>Figura 5.</b> Fan Chart-uri Monte Carlo ale datoriei publice (% PIB, 2025–2031): comparație Baseline vs. Consolidare EDP (benzi P10–P90 și P25–P75, 1.000 simulări).</div>
+    <div class="fig-cap"><b>Figura 5.</b> Fan Chart-uri Monte Carlo ale datoriei publice (% PIB, {anch}–{h_end}): comparație Baseline vs. Consolidare EDP (benzi P10–P90 și P25–P75, 1.000 simulări).</div>
   </div>
 
   <table>
@@ -650,11 +660,11 @@ def build_report_html(html_path: Path = TMP_HTML_PATH) -> Path:
   </table>
 
   <div class="callout warn">
-    <b>Vulnerabilități Identificate din Distribuția SRDSF:</b> În <i>Baseline</i>, coada superioară a distribuției (P90) atinge <b>{fb31['p90']:.2f}% din PIB în 2031</b>, probabilitatea depășirii pragului Maastricht de 60% crește de la 67,5% (2026) la <b>{fb31['prob_above_60_pct']:.1f}%</b> (2031), iar probabilitatea ca ponderea datoriei să fie deja pe o pantă descendentă în 2031 este de doar <b>{fb31['prob_debt_stabilizing_pct']:.1f}%</b>. Consolidarea <i>EDP</i> inversează profilul de risc: probabilitatea de stabilizare urcă la <b>{fe31['prob_debt_stabilizing_pct']:.1f}%</b> în 2031, mediana coboară la <b>{fe31['p50']:.2f}%</b>, iar riscul de depășire a pragului sever de 75% PIB scade de aproape 4 ori (de la {fb31['prob_above_75_pct']:.1f}% la doar <b>{fe31['prob_above_75_pct']:.1f}%</b>).
+    <b>Vulnerabilități Identificate din Distribuția SRDSF:</b> În <i>Baseline</i>, coada superioară a distribuției (P90) atinge <b>{fb31['p90']:.2f}% din PIB în {h_end}</b>, probabilitatea depășirii pragului Maastricht de 60% ajunge la <b>{fb31['prob_above_60_pct']:.1f}%</b> ({h_end}), iar probabilitatea ca ponderea datoriei să fie deja pe o pantă descendentă în {h_end} este de doar <b>{fb31['prob_debt_stabilizing_pct']:.1f}%</b>. Consolidarea <i>EDP</i> inversează profilul de risc: probabilitatea de stabilizare urcă la <b>{fe31['prob_debt_stabilizing_pct']:.1f}%</b> în {h_end}, mediana coboară la <b>{fe31['p50']:.2f}%</b>, iar riscul de depășire a pragului sever de 75% PIB scade de la {fb31['prob_above_75_pct']:.1f}% la doar <b>{fe31['prob_above_75_pct']:.1f}%</b>.
   </div>
 
   <!-- CAPITOLUL 6 -->
-  <h1 class="chap page-break">Capitolul 6. Concluzii și Recomandări de Politică Economică (2026–2031)</h1>
+  <h1 class="chap page-break">Capitolul 6. Concluzii și Recomandări de Politică Economică ({h_start}–{h_end})</h1>
   <ol>
     <li><b>Ancorarea fermă a traiectoriei EDP sub 3% PIB până în 2030:</b> Ajustarea trebuie să combine creșterea colectării fiscale (digitalizare ANAF, reducerea gap-ului de TVA, lărgirea bazei impozabile — elasticitate calibrată 0,95–1,17) cu raționalizarea cheltuielilor curente rigide, protejând însă <b>investițiile publice cofinanțate din fonduri UE</b> (multiplicator fiscal superior, 0,95), pentru a minimiza sacrificiul de creștere.</li>
     <li><b>Coordonarea mixului fiscal-monetar și recalibrarea graduală a ratei BNR:</b> Odată cu reducerea impulsului fiscal și comprimarea primei de risc suveran, presiunile din curba Phillips scad rapid. BNR poate iniția un ciclu prudent de relaxare după ancorarea durabilă a inflației în banda <b>2,5% ± 1 pp</b>, ținând cont de decalajul de transmisie de 2 trimestre al <b>IRCC</b>.</li>

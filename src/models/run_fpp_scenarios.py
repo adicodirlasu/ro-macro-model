@@ -36,12 +36,13 @@ def run_all_scenarios() -> dict[str, Any]:
         proj_frames[sc_name] = proj_df
         zc_frames.append(zc_df)
         meta_list.append(meta)
+        h_mid = proj_df.index[-2]
         print(
             f"Scenariu '{sc_name}': converged={meta['all_converged']} | "
             f"max_iter={meta['max_iterations']} | "
-            f"2030 deficit={proj_df.loc[2030, 'gov_bal_pct_gdp']:.2f}% | "
-            f"2030 datorie={proj_df.loc[2030, 'gov_debt_pct_gdp']:.2f}% | "
-            f"2030 CA={proj_df.loc[2030, 'bop_ca_pct_gdp']:.2f}%"
+            f"{h_mid} deficit={proj_df.loc[h_mid, 'gov_bal_pct_gdp']:.2f}% | "
+            f"{h_mid} datorie={proj_df.loc[h_mid, 'gov_debt_pct_gdp']:.2f}% | "
+            f"{h_mid} CA={proj_df.loc[h_mid, 'bop_ca_pct_gdp']:.2f}%"
         )
 
     zc_all = pd.concat(zc_frames, ignore_index=True)

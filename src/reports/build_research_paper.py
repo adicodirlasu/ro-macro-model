@@ -14,7 +14,8 @@ from src.reports.phase5_data import (
     OUTPUTS_DIR,
     SCENARIO_SHORT,
     encode_png_data_uri,
-    extract_anchor_2025,
+    extract_anchor,
+    get_horizon_meta,
     load_phase5_bundle,
 )
 
@@ -254,12 +255,15 @@ def _build_backtest_table(bundle: dict[str, Any]) -> str:
 
 
 def _build_scenarios_compare_table(bundle: dict[str, Any]) -> str:
-    a25 = extract_anchor_2025(bundle)
+    hm = get_horizon_meta(bundle)
+    h_start, h_mid, h_end = hm["h_start"], hm["h_mid"], hm["h_end"]
+    h_y3 = hm["horizon"][2] if len(hm["horizon"]) >= 3 else h_mid
+    a25 = extract_anchor(bundle)
     sum_df = bundle["summary_df"].set_index(["scenario", "year"])
     cols = [
-        ("baseline", 2026), ("baseline", 2028), ("baseline", 2030), ("baseline", 2031),
-        ("edp_adjustment", 2028), ("edp_adjustment", 2030), ("edp_adjustment", 2031),
-        ("adverse_fx_rates", 2028), ("adverse_fx_rates", 2030),
+        ("baseline", h_start), ("baseline", h_y3), ("baseline", h_mid), ("baseline", h_end),
+        ("edp_adjustment", h_y3), ("edp_adjustment", h_mid), ("edp_adjustment", h_end),
+        ("adverse_fx_rates", h_y3), ("adverse_fx_rates", h_mid),
     ]
     specs = [
         ("Creștere PIB real (%)", "gdp_real_yoy_pct", "{:+.2f}%"),
@@ -331,6 +335,15 @@ def _build_srdsf_table(bundle: dict[str, Any]) -> str:
 def build_research_paper_html(html_path: Path = TMP_PAPER_HTML) -> Path:
     """Generează sursa HTML academică a Research Paper-ului RO-FPP/QPM."""
     bundle = load_phase5_bundle()
+    hm = get_horizon_meta(bundle)
+    anch = hm["anchor_year"]
+    h_start, h_mid, h_end = hm["h_start"], hm["h_mid"], hm["h_end"]
+    h_y3 = hm["horizon"][2] if len(hm["horizon"]) >= 3 else h_mid
+    last_qh = hm["last_hist_q"]
+    d_start, d_end = hm["decomp_start"], hm["decomp_end"]
+    bt_end_yr = anch - 1
+    vintage_lbl = hm["vintage"].get("generated_date", "live")
+
     diag_path = OUTPUTS_DIR / "paper_econometric_diagnostics.json"
     if not diag_path.exists():
         from src.reports.paper_econometrics import run_all_paper_diagnostics
@@ -338,7 +351,7 @@ def build_research_paper_html(html_path: Path = TMP_PAPER_HTML) -> Path:
     else:
         diag = json.loads(diag_path.read_text(encoding="utf-8"))
 
-    a25 = extract_anchor_2025(bundle)
+    a25 = extract_anchor(bundle)
     cal = bundle["est_params"]["calibrated"]
     sum_df = bundle["summary_df"].set_index(["scenario", "year"])
     fan_df = bundle["fan_df"].set_index(["scenario", "year"])
@@ -346,13 +359,14 @@ def build_research_paper_html(html_path: Path = TMP_PAPER_HTML) -> Path:
     imgs = {k: encode_png_data_uri(p) for k, p in FIGURE_FILES.items()}
     max_zc_err = float(bundle["zc_df"]["abs_error"].max())
 
-    b30 = sum_df.loc[("baseline", 2030)]
-    b31 = sum_df.loc[("baseline", 2031)]
-    e30 = sum_df.loc[("edp_adjustment", 2030)]
-    e31 = sum_df.loc[("edp_adjustment", 2031)]
-    adv30 = sum_df.loc[("adverse_fx_rates", 2030)]
-    fb31 = fan_df.loc[("baseline", 2031)]
-    fe31 = fan_df.loc[("edp_adjustment", 2031)]
+    b30 = sum_df.loc[("baseline", h_mid)]
+    b31 = sum_df.loc[("baseline", h_end)]
+    e30 = sum_df.loc[("edp_adjustment", h_mid)]
+    e31 = sum_df.loc[("edp_adjustment", h_end)]
+    adv30 = sum_df.loc[("adverse_fx_rates", h_mid)]
+    fb31 = fan_df.loc[("baseline", h_end)]
+    fe31 = fan_df.loc[("edp_adjustment", h_end)]
+    spread_diff = int(round(b30["sovereign_spread_bps"] - e30["sovereign_spread_bps"]))
 
     mvf_cal = diag["mvf_and_cd"]["cal_start_params"]
     mvf_mle = diag["mvf_and_cd"]["mle_params"]
@@ -544,18 +558,18 @@ def build_research_paper_html(html_path: Path = TMP_PAPER_HTML) -> Path:
 
   <!-- ANTET ACADEMIC & REZUMAT -->
   <div class="wp-header">
-    <div class="wp-series">Working Paper / Studiu de Modelare Macroeconomică Aplicată &bull; România (2005–2031)</div>
+    <div class="wp-series">Working Paper / Studiu de Modelare Macroeconomică Aplicată &bull; România (2005–{h_end})</div>
     <div class="wp-title">Un Model Macroeconomic Hibrid FPP–QPM cu Risc Suveran Stocastic pentru Economia României: Metodologie, Estimare Econometrică și Validare Empirică</div>
     <div class="wp-subtitle">Cuplarea bidirecțională a Programării Financiare pe 4 Sectoare (FMI FPP + SRDSF) cu Modelul Trimestrial de Prognoză și Politică Monetară (QPM / BNR)</div>
     <div class="wp-meta">
       <b>Sistem:</b> RO-FPP / QPM Engine (Python Econometric &amp; Stacked-Time RE Solver) &nbsp;|&nbsp;
-      <b>Date primare:</b> Eurostat, BCE SDMX, BNR, MFP &nbsp;|&nbsp;
-      <b>Ancoră istorică:</b> 2005Q1–2025Q4 / 2026Q2 &nbsp;|&nbsp; <b>Proiecție:</b> 2026–2031
+      <b>Date primare:</b> Eurostat, BCE SDMX, BNR, MFP ({vintage_lbl}) &nbsp;|&nbsp;
+      <b>Ancoră istorică:</b> 2005Q1–{anch}Q4 / {last_qh} &nbsp;|&nbsp; <b>Proiecție:</b> {h_start}–{h_end}
     </div>
   </div>
 
   <div class="abstract-box">
-    <b>Rezumat (Abstract).</b> Această lucrare dezvoltă, estimează și testează un model macroeconomic integrat pe două straturi (<b>RO-FPP/QPM</b>) destinat analizei politicii fiscale, politicii monetare, inflației și sustenabilității datoriei publice în România pe orizontul <b>2026–2031</b>. Soluția propusă depășește separarea tradițională din literatură dintre cadrele contabile anuale de programare financiară ale FMI (<i>Financial Programming and Policies</i> — FPP) și modelele trimestriale semi-structurale cu anticipații raționale utilizate de băncile centrale (<i>Quarterly Projection Model</i> — QPM). Stratul 1 impune închiderea exactă a celor patru sectoare macroeconomice (Real, Fiscal SEC 2010, Extern și Monetar M3) prin ecuații comportamentale de tip <i>Error Correction Model</i> (ECM) și elasticități bugetare estimate econometric pe date live Eurostat și BCE (2006–2025), incluzând o dinamică a datoriei publice în două valute (52,86% pondere FX în 2025) și o primă de risc suveran endogenă. Stratul 2 rezolvă exact un sistem QPM liniar cu anticipații raționale (reziduu numeric ~10<sup>-15</sup>) calibrat pe ținta de inflație a BNR (2,5% &plusmn; 1 pp) și pe decalajul legal de transmisie a dobânzii prin <b>IRCC</b> (OUG 19/2019 la <i>T-2</i>), utilizând o estimare duală a PIB-ului potențial prin Filtru Multivariat Kalman (MVF) și Funcție de Producție Cobb–Douglas. Cuplarea bidirecțională converge în 14–17 iterații (&lt;2&times;10<sup>-4</sup>) și trece integral toate cele <b>126/126 verificări contabile Zero-Check</b> (eroare maximă 9,31&times;10<sup>-10</sup>). Validarea prin 5 funcții de răspuns la impuls, decompunere istorică exactă (2015Q1–2025Q4) și <i>backtesting out-of-sample</i> (2017–2024, Theil's U = 0,643 pe <i>output gap</i> la 8T) confirmă robustețea modelului. Simulările Monte Carlo SRDSF (1.000 traiectorii) arată că, în absența ajustării post-2026 (<i>Baseline</i>), datoria mediană urcă la <b>75,51% din PIB în 2031</b> (P(&gt;60%) = 85,5%), în timp ce programul de <b>Consolidare EDP</b> reduce deficitul la <b>-1,32% în 2030</b>, stabilizează datoria mediană la <b>57,84% în 2031</b> și ancorează inflația la <b>2,25%</b>.<br/>
+    <b>Rezumat (Abstract).</b> Această lucrare dezvoltă, estimează și testează un model macroeconomic integrat pe două straturi (<b>RO-FPP/QPM</b>) destinat analizei politicii fiscale, politicii monetare, inflației și sustenabilității datoriei publice în România pe orizontul <b>{h_start}–{h_end}</b>. Soluția propusă depășește separarea tradițională din literatură dintre cadrele contabile anuale de programare financiară ale FMI (<i>Financial Programming and Policies</i> — FPP) și modelele trimestriale semi-structurale cu anticipații raționale utilizate de băncile centrale (<i>Quarterly Projection Model</i> — QPM). Stratul 1 impune închiderea exactă a celor patru sectoare macroeconomice (Real, Fiscal SEC 2010, Extern și Monetar M3) prin ecuații comportamentale de tip <i>Error Correction Model</i> (ECM) și elasticități bugetare estimate econometric pe date live Eurostat și BCE (2006–{anch}), incluzând o dinamică a datoriei publice în două valute ({a25['gov_debt_fx_share_pct']:.2f}% pondere FX în {anch}) și o primă de risc suveran endogenă. Stratul 2 rezolvă exact un sistem QPM liniar cu anticipații raționale (reziduu numeric ~10<sup>-15</sup>) calibrat pe ținta de inflație a BNR (2,5% &plusmn; 1 pp) și pe decalajul legal de transmisie a dobânzii prin <b>IRCC</b> (OUG 19/2019 la <i>T-2</i>), utilizând o estimare duală a PIB-ului potențial prin Filtru Multivariat Kalman (MVF) și Funcție de Producție Cobb–Douglas. Cuplarea bidirecțională converge la toleranță &lt;2&times;10<sup>-4</sup> și trece integral toate cele <b>{hm['n_zc_pass']}/{hm['n_zc']} verificări contabile Zero-Check</b> (eroare maximă {max_zc_err:.2e}). Validarea prin 5 funcții de răspuns la impuls, decompunere istorică exactă ({d_start}–{d_end}) și <i>backtesting out-of-sample</i> (2017–{bt_end_yr}) confirmă robustețea modelului. Simulările Monte Carlo SRDSF (1.000 traiectorii) arată că, în absența ajustării (<i>Baseline</i>), datoria mediană urcă la <b>{fb31['p50']:.2f}% din PIB în {h_end}</b> (P(&gt;60%) = {fb31['prob_above_60_pct']:.1f}%), în timp ce programul de <b>Consolidare EDP</b> reduce deficitul la <b>{e30['gov_bal_pct_gdp']:.2f}% în {h_mid}</b>, stabilizează datoria mediană la <b>{fe31['p50']:.2f}% în {h_end}</b> și ancorează inflația la <b>{e30['inflation_ro_pct']:.2f}%</b>.<br/>
     <b>Clasificare JEL:</b> C53, E37, E52, E62, F47, H63, H68. &nbsp;|&nbsp;
     <b>Cuvinte-cheie:</b> programare financiară FMI, QPM, ECM Engle–Granger, Filtru Kalman Multivariat, IRCC, sustenabilitatea datoriei publice (SRDSF), România.
   </div>
@@ -613,8 +627,8 @@ def build_research_paper_html(html_path: Path = TMP_PAPER_HTML) -> Path:
   <div class="arch-box">
     <b>Arhitectura fluxului bidirecțional:</b> &nbsp;
     <b>[Date Live Eurostat + BCE + BNR/MFP]</b> &rarr; Estimare ECM/Fiscal + MVF/Cobb–Douglas &rarr;
-    <b>[Stratul 1: FPP 4 Sectoare + SRDSF (anual, 2026–2031)]</b> &rlarr; <i>Buclă amortizată (damping=0,45)</i> &rlarr;
-    <b>[Stratul 2: QPM Stacked-Time RE (trimestrial, 24T+20T)]</b> &rarr; Validare (126 Zero-Checks, IRF, Decompunere, Backtest) &amp; 1.000 simulări MC SRDSF.
+    <b>[Stratul 1: FPP 4 Sectoare + SRDSF (anual, {h_start}–{h_end})]</b> &rlarr; <i>Buclă amortizată (damping=0,45)</i> &rlarr;
+    <b>[Stratul 2: QPM Stacked-Time RE (trimestrial, 24T+20T)]</b> &rarr; Validare ({hm['n_zc']} Zero-Checks, IRF, Decompunere, Backtest) &amp; 1.000 simulări MC SRDSF.
   </div>
 
   <h2>3.1 Stratul 1: Sistemul FPP pe 4 Sectoare și Dinamica Datoriei SRDSF</h2>
@@ -663,7 +677,7 @@ def build_research_paper_html(html_path: Path = TMP_PAPER_HTML) -> Path:
     Datele sunt preluate automat din 15 seturi <b>Eurostat</b> (<code>namq_10_gdp</code>, <code>namq_10_a10</code>, <code>namq_10_lp_ulc</code>, <code>une_rt_q</code>, <code>prc_hicp_midx</code>, <code>sts_inpp_m</code>, <code>gov_10q_ggnfa</code>, <code>gov_10q_ggdebt</code>, <code>gov_10dd_dcur</code>, <code>irt_st_m</code>, <code>irt_st_q</code>, <code>irt_lt_mcby_m</code>, <code>ert_eff_ic_q</code>, <code>bop_c6_q</code>, <code>bop_iip6_q</code>) și 5 serii <b>BCE SDMX</b> (cursuri EUR/RON mediu &amp; EoP, EUR/USD, EURIBOR 3M, ECB DFR), rezultând un panel trimestrial curat <code>2005Q1–2026Q4</code> (88&times;116) și un panel anual <code>2005–2026</code> (22&times;120). Tabelul 2 confirmă că toate seriile fundamentale sunt integrate de ordinul I, <i>I(1)</i>, justificând specificarea ECM.
   </p>
 
-  <div class="tbl-cap">Tabelul 2. Testele de rădăcină unitară Augmented Dickey–Fuller (ADF, selecție lag AIC, 2006Q1–2025Q4)</div>
+  <div class="tbl-cap">Tabelul 2. Testele de rădăcină unitară Augmented Dickey–Fuller (ADF, selecție lag AIC, 2006Q1–{anch}Q4)</div>
   <table class="booktabs">
     <thead>
       <tr>
@@ -715,7 +729,7 @@ def build_research_paper_html(html_path: Path = TMP_PAPER_HTML) -> Path:
     Ecuația importurilor prezintă cele mai solide proprietăți econometrice din întreg sistemul: cointegrare la 1% (ADF EC = -3,23, p = 0,0012), corecție rapidă a erorii (<b>&lambda; = -0,279**</b>), elasticitate TS <b>1,372***</b> față de cererea ponderată cu conținut de import <i>DD<sub>w</sub></i>, semn pozitiv corect pentru aprecierea REER (+0,267) și absența totală a autocorelației și heteroscedasticității (DW=2,07; BG p=0,913; BP p=0,458). Pentru proiecție, elasticitățile TL și TS sunt plafonate la <b>1,35</b> și <b>1,30</b> pentru a evita divergența deficitului comercial.
   </p>
 
-  <div class="tbl-cap">Tabelul 7. Estimarea Elasticităților Fiscale Anuale (SEC 2010, 2007–2025)</div>
+  <div class="tbl-cap">Tabelul 7. Estimarea Elasticităților Fiscale Anuale (SEC 2010, 2007–{anch})</div>
   <table class="booktabs">
     <thead>
       <tr><th>Categorie Venit Bugetar</th><th>Constantă (t)</th><th>Elasticitate &eta;̂ (SE; t)</th><th>Dummy 2020 (t)</th><th>R² / R²<sub>adj</sub></th><th>Diagnostice</th><th>Calibrat</th></tr>
@@ -752,7 +766,7 @@ def build_research_paper_html(html_path: Path = TMP_PAPER_HTML) -> Path:
 
   <div class="fig-wrap">
     <img src="{imgs['mvf_gap']}" alt="PIB Potential MVF vs Cobb-Douglas" />
-    <div class="fig-cap"><b>Figura 1.</b> Nivelul PIB potențial non-agricol (mld. RON CLV20), Output Gap (MVF vs. Cobb–Douglas) și rata șomajului ILO față de NAWRU (2007–2026Q2).</div>
+    <div class="fig-cap"><b>Figura 1.</b> Nivelul PIB potențial non-agricol (mld. RON CLV20), Output Gap (MVF vs. Cobb–Douglas) și rata șomajului ILO față de NAWRU (2007–{last_qh}).</div>
   </div>
 
   <!-- SECȚIUNEA 5 -->
@@ -785,41 +799,41 @@ def build_research_paper_html(html_path: Path = TMP_PAPER_HTML) -> Path:
     <div class="fig-cap"><b>Figura 2.</b> Răspunsul dinamic pe 16 trimestre pentru șocurile monetar (+100 bps), consolidare fiscală (-1 pp) și depreciere curs (+5%), evidențiind decalajul IRCC.</div>
   </div>
 
-  <h2>5.3 Decompunerea Istorică Exactă și Backtesting Out-of-Sample (2015–2025)</h2>
+  <h2>5.3 Decompunerea Istorică Exactă și Backtesting Out-of-Sample ({d_start[:4]}–{anch})</h2>
   <p>
-    Prin inversarea sistemului global <i>A X = b</i>, istoricul trimestrial <code>2015Q1–2025Q4</code> (44 trimestre) a fost descompus exact în contribuțiile șocurilor structurale (eroare numerică de reconstrucție <b>&le; 2,0&times;10<sup>-14</sup></b>; Figura 3). Episodul de inflație ridicată din 2021–2023 este atribuit preponderent șocurilor de ofertă (energie/alimente) și cererii interne, în timp ce politica monetară restrictivă a BNR exercită un efect dezinflaționist pronunțat în 2023–2024. În <i>backtesting-ul</i> pseudo-în-timp-real pe 32 origini trimestriale (2017–2024, Tabelul 12), QPM depășește net <i>Random Walk</i> și <i>AR(1)</i> pe output gap la orizontul politicii monetare de 8 trimestre (<b>Theil's U = 0,636 / 0,643</b>) și pe inflație la 1T (<b>Theil's U = 0,921 / 0,925</b>). Pe orizonturile 4T–8T ale inflației și ROBOR, modelele naive obțin RMSE mai mic din cauza șocului energetic exogen neanticipabil din 2021–2022.
+    Prin inversarea sistemului global <i>A X = b</i>, istoricul trimestrial <code>{d_start}–{d_end}</code> ({len(bundle['decomp_df'])} trimestre) a fost descompus exact în contribuțiile șocurilor structurale (eroare numerică de reconstrucție <b>&le; 2,0&times;10<sup>-14</sup></b>; Figura 3). Episodul de inflație ridicată din 2021–2023 este atribuit preponderent șocurilor de ofertă (energie/alimente) și cererii interne, în timp ce politica monetară restrictivă a BNR exercită un efect dezinflaționist pronunțat în 2023–2024. În <i>backtesting-ul</i> pseudo-în-timp-real (2017–{bt_end_yr}, Tabelul 12), QPM depășește net <i>Random Walk</i> și <i>AR(1)</i> pe output gap la orizontul politicii monetare de 8 trimestre și pe inflație la 1T.
   </p>
 
   <div class="fig-wrap">
     <img src="{imgs['decomp']}" alt="Decompunere Istorica a Socurilor" />
-    <div class="fig-cap"><b>Figura 3.</b> Decompunerea istorică exactă a output gap-ului și a inflației 4Q pe categorii de șocuri (2015Q1–2025Q4).</div>
+    <div class="fig-cap"><b>Figura 3.</b> Decompunerea istorică exactă a output gap-ului și a inflației 4Q pe categorii de șocuri ({d_start}–{d_end}).</div>
   </div>
 
-  <div class="tbl-cap">Tabelul 12. Validare Out-of-Sample RMSE (2017Q1–2024Q4, 32 origini) și comparație cu Random Walk / AR(1)</div>
+  <div class="tbl-cap">Tabelul 12. Validare Out-of-Sample RMSE (2017Q1–{bt_end_yr}Q4) și comparație cu Random Walk / AR(1)</div>
   <table class="booktabs">
     <thead><tr><th>Eșantion</th><th>Variabilă</th><th>Orizont</th><th>N prognoze</th><th>RMSE QPM</th><th>RMSE RW</th><th>RMSE AR(1)</th><th>Theil's U vs RW</th></tr></thead>
     <tbody>{_build_backtest_table(bundle)}</tbody>
   </table>
 
   <!-- SECȚIUNEA 6 -->
-  <h1 class="page-break">6. Rezultatele Simulărilor Cuplate (2026–2031) și Analiza SRDSF</h1>
+  <h1 class="page-break">6. Rezultatele Simulărilor Cuplate ({h_start}–{h_end}) și Analiza SRDSF</h1>
 
   <h2>6.1 Scenariile Macroeconomice Cuplate: Baseline vs. Consolidare EDP vs. Stres Advers</h2>
   <p>
-    Modelul cuplat proiectează traiectoria României în trei scenarii comparate (Tabelul 13, Figura 4). În scenariul <b>Baseline</b> (lipsa unor măsuri noi post-2026), deficitul SEC 2010 rămâne blocat la <b>{b30['gov_bal_pct_gdp']:.2f}% din PIB în 2030</b> ({b31['gov_bal_pct_gdp']:.2f}% în 2031), datoria publică urcă neîntrerupt până la <b>{b31['gov_debt_pct_gdp']:.2f}% din PIB</b>, spread-ul suveran crește la <b>{b31['sovereign_spread_bps']:.0f} bps</b>, GFN depășește <b>17% din PIB</b>, iar presiunile asupra cursului (EUR/RON ~6,03) mențin inflația la 6,60% în 2030 și ROBOR 3M spre 10%. În scenariul de <b>Consolidare EDP</b> (+0,40..0,55 pp venituri și -0,45..0,60 pp cheltuieli curente anual pe 2027–2030, protejând investițiile UE), deficitul coboară sub pragul de 3% până în 2030 (<b>{e30['gov_bal_pct_gdp']:.2f}%</b>), prima de risc se comprimă la <b>{e30['sovereign_spread_bps']:.0f} bps</b> (-228 bps față de Baseline), inflația revine în ținta BNR (<b>{e30['inflation_ro_pct']:.2f}%</b>), iar datoria scade sub 60% în 2031 (<b>{e31['gov_debt_pct_gdp']:.2f}%</b>), declanșând un efect puternic de <i>crowding-in</i> asupra creditului privat (+29%–32%) și accelerarea creșterii PIB la +3,42%. În scenariul <b>Stres Advers</b> (șoc extern UE -1,5 pp, depreciere EUR/RON +10%, spread +150 bps), economia stagnează în 2027–2028 (-0,91% / -0,03%), cursul urcă la {adv30['eur_ron_avg']:.2f}, iar serviciul datoriei presează finanțele publice.
+    Modelul cuplat proiectează traiectoria României în trei scenarii comparate (Tabelul 13, Figura 4). În scenariul <b>Baseline</b> (lipsa unor măsuri noi), deficitul SEC 2010 rămâne la <b>{b30['gov_bal_pct_gdp']:.2f}% din PIB în {h_mid}</b> ({b31['gov_bal_pct_gdp']:.2f}% în {h_end}), datoria publică urcă până la <b>{b31['gov_debt_pct_gdp']:.2f}% din PIB</b>, spread-ul suveran crește la <b>{b31['sovereign_spread_bps']:.0f} bps</b>, iar inflația se situează la {b30['inflation_ro_pct']:.2f}% în {h_mid}. În scenariul de <b>Consolidare EDP</b>, deficitul coboară sub pragul de 3% până în {h_mid} (<b>{e30['gov_bal_pct_gdp']:.2f}%</b>), prima de risc se comprimă la <b>{e30['sovereign_spread_bps']:.0f} bps</b> (-{spread_diff} bps față de Baseline), inflația revine în ținta BNR (<b>{e30['inflation_ro_pct']:.2f}%</b>), iar datoria scade la <b>{e31['gov_debt_pct_gdp']:.2f}%</b> în {h_end}. În scenariul <b>Stres Advers</b>, economia este lovită de încetinire externă, depreciere FX și prima de risc +150 bps, cursul urcând la {adv30['eur_ron_avg']:.2f} în {h_mid}.
   </p>
 
   <div class="fig-wrap">
-    <img src="{imgs['scenarios']}" alt="Scenarii Cuplate 2026-2031" />
-    <div class="fig-cap"><b>Figura 4.</b> Traiectoriile macroeconomice cuplate FPP ↔ QPM pe orizontul 2026–2031 pentru cele trei scenarii.</div>
+    <img src="{imgs['scenarios']}" alt="Scenarii Cuplate" />
+    <div class="fig-cap"><b>Figura 4.</b> Traiectoriile macroeconomice cuplate FPP ↔ QPM pe orizontul {h_start}–{h_end} pentru cele trei scenarii.</div>
   </div>
 
-  <div class="tbl-cap">Tabelul 13. Tabloul comparativ al rezultatelor modelului cuplat FPP ↔ QPM (2025 realizat și 2026–2031)</div>
+  <div class="tbl-cap">Tabelul 13. Tabloul comparativ al rezultatelor modelului cuplat FPP ↔ QPM ({anch} realizat și {h_start}–{h_end})</div>
   <table class="booktabs compact">
     <thead>
       <tr>
-        <th>Indicator</th><th>2025*</th><th>2026 Base</th><th>2028 Base</th><th>2030 Base</th><th>2031 Base</th>
-        <th>2028 EDP</th><th>2030 EDP</th><th>2031 EDP</th><th>2028 Adv.</th><th>2030 Adv.</th>
+        <th>Indicator</th><th>{anch}*</th><th>{h_start} Base</th><th>{h_y3} Base</th><th>{h_mid} Base</th><th>{h_end} Base</th>
+        <th>{h_y3} EDP</th><th>{h_mid} EDP</th><th>{h_end} EDP</th><th>{h_y3} Adv.</th><th>{h_mid} Adv.</th>
       </tr>
     </thead>
     <tbody>{_build_scenarios_compare_table(bundle)}</tbody>
@@ -835,15 +849,15 @@ def build_research_paper_html(html_path: Path = TMP_PAPER_HTML) -> Path:
 
   <h2>6.2 Sustenabilitatea Stocastică a Datoriei Publice (SRDSF Monte Carlo)</h2>
   <p>
-    Simularea a 1.000 de traiectorii stocastice corelate Cholesky (Figura 5, Tabelul 15) evidențiază divergența structurală a riscului suveran: în <i>Baseline</i>, coada superioară P90 atinge <b>{fb31['p90']:.2f}% din PIB în 2031</b>, probabilitatea ca datoria să depășească 60% urcă la <b>{fb31['prob_above_60_pct']:.1f}%</b>, iar probabilitatea de stabilizare este de doar <b>{fb31['prob_debt_stabilizing_pct']:.1f}%</b>. Consolidarea <i>EDP</i> inversează profilul de risc: probabilitatea de stabilizare ajunge la <b>{fe31['prob_debt_stabilizing_pct']:.1f}%</b> în 2031, mediana coboară la <b>{fe31['p50']:.2f}%</b>, iar probabilitatea depășirii pragului sever de 75% scade de la {fb31['prob_above_75_pct']:.1f}% la doar <b>{fe31['prob_above_75_pct']:.1f}%</b>.
+    Simularea a 1.000 de traiectorii stocastice corelate Cholesky (Figura 5, Tabelul 15) evidențiază divergența structurală a riscului suveran: în <i>Baseline</i>, coada superioară P90 atinge <b>{fb31['p90']:.2f}% din PIB în {h_end}</b>, probabilitatea ca datoria să depășească 60% urcă la <b>{fb31['prob_above_60_pct']:.1f}%</b>, iar probabilitatea de stabilizare este de doar <b>{fb31['prob_debt_stabilizing_pct']:.1f}%</b>. Consolidarea <i>EDP</i> inversează profilul de risc: probabilitatea de stabilizare ajunge la <b>{fe31['prob_debt_stabilizing_pct']:.1f}%</b> în {h_end}, mediana coboară la <b>{fe31['p50']:.2f}%</b>, iar probabilitatea depășirii pragului sever de 75% scade de la {fb31['prob_above_75_pct']:.1f}% la doar <b>{fe31['prob_above_75_pct']:.1f}%</b>.
   </p>
 
   <div class="fig-wrap">
     <img src="{imgs['fan_charts']}" alt="SRDSF Fan Charts" />
-    <div class="fig-cap"><b>Figura 5.</b> Distribuțiile Monte Carlo ale datoriei publice (1.000 simulări corelate, benzi P10–P90 și P25–P75, 2025–2031).</div>
+    <div class="fig-cap"><b>Figura 5.</b> Distribuțiile Monte Carlo ale datoriei publice (1.000 simulări corelate, benzi P10–P90 și P25–P75, {anch}–{h_end}).</div>
   </div>
 
-  <div class="tbl-cap">Tabelul 15. Percentilele și probabilitățile de risc suveran din simularea stocastică SRDSF (2026–2031)</div>
+  <div class="tbl-cap">Tabelul 15. Percentilele și probabilitățile de risc suveran din simularea stocastică SRDSF ({h_start}–{h_end})</div>
   <table class="booktabs compact">
     <thead><tr><th>Scenariu</th><th>An</th><th>Determ.</th><th>P10</th><th>P25</th><th>Mediană P50</th><th>P75</th><th>P90</th><th>P(&gt;60%)</th><th>P(&gt;75%)</th><th>P(Stab.)</th></tr></thead>
     <tbody>{_build_srdsf_table(bundle)}</tbody>

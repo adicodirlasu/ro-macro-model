@@ -1,6 +1,7 @@
 # Configurație Scenarii FPP + SRDSF pentru România (2026–2031)
 # Unități: rate în % p.a., fluxuri fiscale/externe în % PIB sau mil. RON/EUR, curs în RON/EUR.
 
+horizon_years: 6
 horizon: [2026, 2027, 2028, 2029, 2030, 2031]
 
 structural_anchors:
@@ -69,6 +70,11 @@ scenarios:
     external_growth_shock_pp: {2026: 0.0, 2027: 0.0, 2028: 0.0, 2029: 0.0, 2030: 0.0, 2031: 0.0}
     risk_premium_shock_bps:   {2026: 0.0, 2027: -25.0, 2028: -40.0, 2029: -50.0, 2030: -50.0, 2031: -50.0}
     eu_grants_shock_pp:       {2026: 0.0, 2027: 0.0, 2028: 0.0, 2029: 0.0, 2030: 0.0, 2031: 0.0}
+    rolling_offsets:
+      tax_policy_pp:          [0.65, 0.55, 0.50, 0.45, 0.40, 0.20]
+      curr_exp_drift_pp:      [-0.55, -0.60, -0.55, -0.50, -0.45, -0.25]
+      gov_inv_pct_gdp:        [5.10, 4.70, 4.30, 4.10, 4.00, 4.00]
+      risk_premium_shock_bps: [-10.0, -25.0, -40.0, -50.0, -50.0, -50.0]
 
   adverse_fx_rates:
     label: "Stres Advers (Recesiune UE + FX +10% + Prima Risc +150 bps)"
@@ -84,3 +90,10 @@ scenarios:
     external_growth_shock_pp: {2026: 0.0, 2027: -1.5, 2028: -1.0, 2029: -0.3, 2030: 0.0, 2031: 0.0}
     risk_premium_shock_bps:   {2026: 0.0, 2027: 150.0, 2028: 120.0, 2029: 80.0, 2030: 50.0, 2031: 30.0}
     eu_grants_shock_pp:       {2026: 0.0, 2027: -0.8, 2028: -0.6, 2029: -0.3, 2030: 0.0, 2031: 0.0}
+    rolling_offsets:
+      fx_shock_pct_h1: 10.0
+      external_growth_shock_pp: [0.0, -1.5, -1.0, -0.3, 0.0, 0.0]
+      risk_premium_shock_bps:   [0.0, 150.0, 120.0, 80.0, 50.0, 30.0]
+      eu_grants_shock_pp:       [0.0, -0.8, -0.6, -0.3, 0.0, 0.0]
+      gov_inv_pct_gdp:          [5.00, 4.40, 4.00, 4.20, 4.30, 4.30]
+      curr_exp_drift_pp:        [0.00, 0.15, 0.10, 0.05, 0.05, 0.05]

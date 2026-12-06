@@ -9,6 +9,8 @@ from typing import Any
 
 import pandas as pd
 
+from src.models.horizon import detect_last_complete_year, load_data_vintage
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
@@ -124,10 +126,60 @@ def load_phase5_bundle() -> dict[str, Any]:
     }
 
 
-def extract_anchor_2025(bundle: dict[str, Any]) -> dict[str, float]:
-    """Extrage valorile realizate/ancoră 2025 din panoul anual istoric."""
-    row = bundle["annual_hist_df"].set_index("year").loc[2025]
+def get_horizon_meta(bundle: dict[str, Any]) -> dict[str, Any]:
+    """Extrage metadatele dinamice ale orizontului, ancorei și vintage-ului curent."""
+    a_df = bundle["annual_hist_df"].set_index("year")
+    anchor_year = detect_last_complete_year(a_df)
+
+    sum_df = bundle["summary_df"]
+    horizon = sorted(int(y) for y in sum_df["year"].unique())
+    h_start = horizon[0]
+    h_mid = horizon[-2] if len(horizon) >= 2 else horizon[-1]
+    h_end = horizon[-1]
+
+    base_q = bundle["coupled_fpp"]
+    q_df = bundle["coupled_qpm"]["baseline"]
+    q_col = "quarter" if "quarter" in q_df.columns else q_df.index.name
+    q_vals = q_df[q_col].tolist() if q_col and q_col in q_df.columns else list(q_df.index.astype(str))
+    q_start = str(q_vals[0])
+    q_end = str(q_vals[-1])
+
+    q_hist = bundle["qpm_hist_df"]
+    qh_col = "quarter" if "quarter" in q_hist.columns else q_hist.index.name
+    qh_vals = q_hist[qh_col].dropna().astype(str).tolist() if qh_col and qh_col in q_hist.columns else list(q_hist.index.astype(str))
+    last_hist_q = qh_vals[-1]
+
+    decomp = bundle["decomp_df"]
+    d_col = "quarter" if "quarter" in decomp.columns else decomp.index.name
+    d_vals = decomp[d_col].dropna().astype(str).tolist() if d_col and d_col in decomp.columns else list(decomp.index.astype(str))
+    decomp_start = d_vals[0]
+    decomp_end = d_vals[-1]
+
+    vintage = load_data_vintage(OUTPUTS_DIR)
     return {
+        "anchor_year": anchor_year,
+        "horizon": horizon,
+        "h_start": h_start,
+        "h_mid": h_mid,
+        "h_end": h_end,
+        "q_start": q_start,
+        "q_end": q_end,
+        "last_hist_q": last_hist_q,
+        "decomp_start": decomp_start,
+        "decomp_end": decomp_end,
+        "n_zc": int(len(bundle["zc_df"])),
+        "n_zc_pass": int((bundle["zc_df"]["status"] == "PASS").sum()),
+        "vintage": vintage,
+    }
+
+
+def extract_anchor(bundle: dict[str, Any]) -> dict[str, float]:
+    """Extrage valorile realizate din ultimul an istoric complet."""
+    a_df = bundle["annual_hist_df"].set_index("year")
+    anchor_year = detect_last_complete_year(a_df)
+    row = a_df.loc[anchor_year]
+    return {
+        "anchor_year": float(anchor_year),
         "gdp_nom_bn_ron": float(row["gdp_nom_nsa_mln_ron"]) / 1000.0,
         "gdp_real_yoy_pct": float(row["gdp_real_yoy_pct"]),
         "inflation_ro_pct": float(row["hicp_ro_all_yoy_pct"]),
@@ -144,3 +196,6 @@ def extract_anchor_2025(bundle: dict[str, Any]) -> dict[str, float]:
         "eur_ron_avg": float(row["eur_ron_avg"]),
         "eur_ron_eop": float(row["eur_ron_eop"]),
     }
+
+
+extract_anchor_2025 = extract_anchor

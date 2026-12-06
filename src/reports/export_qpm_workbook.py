@@ -90,13 +90,14 @@ def export_qpm_workbook() -> Path:
     ]:
         comp[f"Base_{lbl}"] = fc_base[col]
         comp[f"EDP_{lbl}"] = fc_edp[col]
-    _write_sheet(wb, "QPM_Compare", "Comparație Prognoze Trimestriale QPM (2026Q1–2031Q4): Baseline vs. Consolidare EDP", comp)
+    q_start, q_end = str(fc_base.index[0]), str(fc_base.index[-1])
+    _write_sheet(wb, "QPM_Compare", f"Comparație Prognoze Trimestriale QPM ({q_start}–{q_end}): Baseline vs. Consolidare EDP", comp)
 
     # 2. Forecast Baseline
-    _write_sheet(wb, "QPM_Forecast_Baseline", "Prognoză QPM Trimestrială — Scenariu Baseline (2026Q1–2031Q4)", fc_base)
+    _write_sheet(wb, "QPM_Forecast_Baseline", f"Prognoză QPM Trimestrială — Scenariu Baseline ({q_start}–{q_end})", fc_base)
 
     # 3. Forecast EDP
-    _write_sheet(wb, "QPM_Forecast_EDP", "Prognoză QPM Trimestrială — Scenariu Consolidare EDP (2026Q1–2031Q4)", fc_edp)
+    _write_sheet(wb, "QPM_Forecast_EDP", f"Prognoză QPM Trimestrială — Scenariu Consolidare EDP ({q_start}–{q_end})", fc_edp)
 
     # 4. PIB Potențial & Stări Istorice
     _write_sheet(wb, "Potential_GDP_MVF_CD", "Estimări Istorice PIB Potențial (MVF Kalman & Cobb-Douglas), Output Gap și NAWRU", hist)

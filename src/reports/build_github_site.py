@@ -27,6 +27,7 @@ from src.reports.phase5_charts import (
     make_srdsf_fan_fig,
     make_srdsf_probs_fig,
 )
+from src.models.horizon import detect_last_complete_year
 from src.reports.phase5_data import (
     FIGURE_FILES,
     IRF_LABELS,
@@ -36,7 +37,8 @@ from src.reports.phase5_data import (
     SCENARIO_ORDER,
     SCENARIO_SHORT,
     SCENARIO_SHORT_EN,
-    extract_anchor_2025,
+    extract_anchor,
+    get_horizon_meta,
     load_phase5_bundle,
 )
 
@@ -379,15 +381,23 @@ def _build_bilingual_ecm_rows(bundle: dict[str, Any]) -> str:
 def _build_site_html(bundle: dict[str, Any], ga4_id: str | None = None) -> str:
     """Construiește index.html complet bilingv (RO / EN) pentru GitHub Pages."""
     resolved_ga4_id = resolve_ga4_id(ga4_id)
-    a25 = extract_anchor_2025(bundle)
+    hm = get_horizon_meta(bundle)
+    anch = hm["anchor_year"]
+    h_start, h_mid, h_end = hm["h_start"], hm["h_mid"], hm["h_end"]
+    last_qh = hm["last_hist_q"]
+    d_start, d_end = hm["decomp_start"], hm["decomp_end"]
+    bt_end_yr = anch - 1
+    vintage_date = hm["vintage"].get("generated_date") or "2026-12-06"
+    a25 = extract_anchor(bundle)
     sum_df = bundle["summary_df"].set_index(["scenario", "year"])
     fan_df = bundle["fan_df"].set_index(["scenario", "year"])
-    b30 = sum_df.loc[("baseline", 2030)]
-    b31 = sum_df.loc[("baseline", 2031)]
-    e30 = sum_df.loc[("edp_adjustment", 2030)]
-    e31 = sum_df.loc[("edp_adjustment", 2031)]
-    fb31 = fan_df.loc[("baseline", 2031)]
-    fe31 = fan_df.loc[("edp_adjustment", 2031)]
+    b30 = sum_df.loc[("baseline", h_mid)]
+    b31 = sum_df.loc[("baseline", h_end)]
+    e30 = sum_df.loc[("edp_adjustment", h_mid)]
+    e31 = sum_df.loc[("edp_adjustment", h_end)]
+    fb31 = fan_df.loc[("baseline", h_end)]
+    fe31 = fan_df.loc[("edp_adjustment", h_end)]
+    spread_diff = int(round(e30["sovereign_spread_bps"] - b30["sovereign_spread_bps"]))
     max_zc_err = float(bundle["zc_df"]["abs_error"].max())
 
     irf_opts = "\n".join(
@@ -445,15 +455,16 @@ def _build_site_html(bundle: dict[str, Any], ga4_id: str | None = None) -> str:
   <header class="hero" id="top">
     <div class="hero-inner">
       <div class="hero-badges">
-        <span class="hbadge ok">{_bi(f"Zero-Checks: 126 / 126 PASS (max {max_zc_err:.2e})", f"Zero-Checks: 126 / 126 PASS (max {max_zc_err:.2e})")}</span>
+        <span class="hbadge ok">{_bi(f"Zero-Checks: {hm['n_zc_pass']} / {hm['n_zc']} PASS (max {max_zc_err:.2e})", f"Zero-Checks: {hm['n_zc_pass']} / {hm['n_zc']} PASS (max {max_zc_err:.2e})")}</span>
         <span class="hbadge gold">{_bi("FMI FPP + SRDSF ↔ BNR QPM (IRCC T-2)", "IMF FPP + SRDSF ↔ NBR QPM (IRCC T-2)")}</span>
-        <span class="hbadge">{_bi("Date Live: Eurostat (15 seturi) &amp; BCE SDMX (5 serii)", "Live Data: Eurostat (15 datasets) &amp; ECB SDMX (5 series)")}</span>
+        <span class="hbadge">{_bi("Date Live: Eurostat (16 seturi) &amp; BCE SDMX (5 serii)", "Live Data: Eurostat (16 datasets) &amp; ECB SDMX (5 series)")}</span>
+        <span class="hbadge">{_bi(f"Actualizat: {vintage_date} | Date: {last_qh} | Orizont: {h_start}–{h_end}", f"Updated: {vintage_date} | Data: {last_qh} | Horizon: {h_start}–{h_end}")}</span>
       </div>
       <h1>{_bi("Model Macroeconomic Integrat pentru România (RO-FPP / QPM)", "Integrated Macroeconomic Model for Romania (RO-FPP / QPM)")}</h1>
       <p class="lead">
         {_bi(
-          "Platformă de programare financiară, prognoză trimestrială a politicii monetare și analiză stocastică a sustenabilității datoriei publice (2026–2031), estimată econometric pe datele oficiale ale României (2005–2026).",
-          "Bidirectional macroeconomic modeling platform combining IMF Financial Programming (FPP + SRDSF Monte Carlo) with a quarterly Rational Expectations QPM for monetary policy, inflation, and sovereign debt sustainability in Romania (2026–2031)."
+          f"Platformă de programare financiară, prognoză trimestrială a politicii monetare și analiză stocastică a sustenabilității datoriei publice ({h_start}–{h_end}), estimată econometric și reîmprospătată automat trimestrial pe datele oficiale ale României (2005–{last_qh[:4]}).",
+          f"Bidirectional macroeconomic modeling platform combining IMF Financial Programming (FPP + SRDSF Monte Carlo) with a quarterly Rational Expectations QPM for monetary policy, inflation, and sovereign debt sustainability in Romania ({h_start}–{h_end}), automatically refreshed quarterly from official data (2005–{last_qh[:4]})."
         )}
       </p>
       <div class="cta-row">
@@ -463,7 +474,7 @@ def _build_site_html(bundle: dict[str, Any], ga4_id: str | None = None) -> str:
       </div>
       <div class="kpi-hero-grid">
         <div class="kpi-hero-card">
-          <div class="lbl">{_bi("Ancoră Istorică 2025 (Realizat)", "Historical 2025 Anchor (Actual)")}</div>
+          <div class="lbl">{_bi(f"Ancoră Istorică {anch} (Realizat)", f"Historical {anch} Anchor (Actual)")}</div>
           <div class="val">{_bi(f"PIB +{a25['gdp_real_yoy_pct']:.2f}% | Def. {a25['gov_bal_pct_gdp']:.2f}%", f"GDP +{a25['gdp_real_yoy_pct']:.2f}% | Bal. {a25['gov_bal_pct_gdp']:.2f}%")}</div>
           <div class="sub">{_bi(
             f"PIB nominal {a25['gdp_nom_bn_ron']:.1f} mld. RON | IAPC {a25['inflation_ro_pct']:.2f}% | Datorie {a25['gov_debt_pct_gdp']:.2f}% ({a25['gov_debt_fx_share_pct']:.1f}% FX)",
@@ -471,27 +482,27 @@ def _build_site_html(bundle: dict[str, Any], ga4_id: str | None = None) -> str:
           )}</div>
         </div>
         <div class="kpi-hero-card" style="border-top-color:#C62828;">
-          <div class="lbl">{_bi("Scenariul Baseline 2030 / 2031", "Baseline Scenario 2030 / 2031")}</div>
+          <div class="lbl">{_bi(f"Scenariul Baseline {h_mid} / {h_end}", f"Baseline Scenario {h_mid} / {h_end}")}</div>
           <div class="val">{_bi(f"Datorie {b31['gov_debt_pct_gdp']:.2f}% | Def. {b30['gov_bal_pct_gdp']:.2f}%", f"Debt {b31['gov_debt_pct_gdp']:.2f}% | Bal. {b30['gov_bal_pct_gdp']:.2f}%")}</div>
           <div class="sub">{_bi(
-            f"Fără ajustare nouă: Inflație 2030 {b30['inflation_ro_pct']:.2f}% | Spread {b30['sovereign_spread_bps']:.0f} bps | EUR/RON {b30['eur_ron_avg']:.2f}",
-            f"No new measures: 2030 HICP {b30['inflation_ro_pct']:.2f}% | Spread {b30['sovereign_spread_bps']:.0f} bps | EUR/RON {b30['eur_ron_avg']:.2f}"
+            f"Fără ajustare nouă: Inflație {h_mid} {b30['inflation_ro_pct']:.2f}% | Spread {b30['sovereign_spread_bps']:.0f} bps | EUR/RON {b30['eur_ron_avg']:.2f}",
+            f"No new measures: {h_mid} HICP {b30['inflation_ro_pct']:.2f}% | Spread {b30['sovereign_spread_bps']:.0f} bps | EUR/RON {b30['eur_ron_avg']:.2f}"
           )}</div>
         </div>
         <div class="kpi-hero-card" style="border-top-color:#66BB6A;">
-          <div class="lbl">{_bi("Consolidare EDP 2030 / 2031", "EDP Consolidation 2030 / 2031")}</div>
+          <div class="lbl">{_bi(f"Consolidare EDP {h_mid} / {h_end}", f"EDP Consolidation {h_mid} / {h_end}")}</div>
           <div class="val">{_bi(f"Def. {e30['gov_bal_pct_gdp']:.2f}% | Datorie {e31['gov_debt_pct_gdp']:.2f}%", f"Bal. {e30['gov_bal_pct_gdp']:.2f}% | Debt {e31['gov_debt_pct_gdp']:.2f}%")}</div>
           <div class="sub">{_bi(
-            f"Inflație 2030 {e30['inflation_ro_pct']:.2f}% (în banda BNR) | Spread {e30['sovereign_spread_bps']:.0f} bps (-228 bps vs. Baseline)",
-            f"2030 HICP {e30['inflation_ro_pct']:.2f}% (within NBR band) | Spread {e30['sovereign_spread_bps']:.0f} bps (-228 bps vs. Baseline)"
+            f"Inflație {h_mid} {e30['inflation_ro_pct']:.2f}% (în banda BNR) | Spread {e30['sovereign_spread_bps']:.0f} bps ({spread_diff} bps vs. Baseline)",
+            f"{h_mid} HICP {e30['inflation_ro_pct']:.2f}% (within NBR band) | Spread {e30['sovereign_spread_bps']:.0f} bps ({spread_diff} bps vs. Baseline)"
           )}</div>
         </div>
         <div class="kpi-hero-card" style="border-top-color:#38BDF8;">
           <div class="lbl">{_bi("Risc Suveran SRDSF (1.000 MC)", "SRDSF Sovereign Risk (1,000 MC)")}</div>
           <div class="val">{_bi(f"P(Stabilizare) {fe31['prob_debt_stabilizing_pct']:.1f}%", f"P(Stabilizing) {fe31['prob_debt_stabilizing_pct']:.1f}%")}</div>
           <div class="sub">{_bi(
-            f"În 2031 EDP mediană {fe31['p50']:.2f}% PIB (vs. {fb31['p50']:.2f}% și doar 38,1% stab. în Baseline)",
-            f"2031 EDP median {fe31['p50']:.2f}% GDP (vs. {fb31['p50']:.2f}% and only 38.1% stab. in Baseline)"
+            f"În {h_end} EDP mediană {fe31['p50']:.2f}% PIB (vs. {fb31['p50']:.2f}% și {fb31['prob_debt_stabilizing_pct']:.1f}% stab. în Baseline)",
+            f"{h_end} EDP median {fe31['p50']:.2f}% GDP (vs. {fb31['p50']:.2f}% and {fb31['prob_debt_stabilizing_pct']:.1f}% stab. in Baseline)"
           )}</div>
         </div>
       </div>
@@ -500,14 +511,14 @@ def _build_site_html(bundle: dict[str, Any], ga4_id: str | None = None) -> str:
 
   <main class="container">
     <section class="sec" id="dashboard">
-      <h2 class="sec-title">{_bi("1. Dashboard Interactiv — Rezultatele Modelului Cuplat (2026–2031)", "1. Interactive Dashboard — Coupled Model Results (2026–2031)")}</h2>
+      <h2 class="sec-title">{_bi(f"1. Dashboard Interactiv — Rezultatele Modelului Cuplat ({h_start}–{h_end})", f"1. Interactive Dashboard — Coupled Model Results ({h_start}–{h_end})")}</h2>
       <p class="sec-sub">{_bi(
         "Vizualizare interactivă completă a proiecțiilor Baseline, Consolidare EDP și Stres Advers, Fan Chart-urilor Monte Carlo, filtrului MVF/Cobb–Douglas și validării empirice.",
         "Interactive visualization of Baseline, EDP Consolidation, and Adverse Stress scenarios, Monte Carlo Fan Charts, MVF/Cobb–Douglas potential GDP, and empirical validation."
       )}</p>
 
       <div class="tab-bar" id="dashTabs">
-        <button class="tab-btn active" data-tab="t-scen">{_bi("Scenarii 2026–2031", "Scenarios 2026–2031")}</button>
+        <button class="tab-btn active" data-tab="t-scen">{_bi(f"Scenarii {h_start}–{h_end}", f"Scenarios {h_start}–{h_end}")}</button>
         <button class="tab-btn" data-tab="t-srdsf">{_bi("SRDSF Fan Charts", "SRDSF Fan Charts")}</button>
         <button class="tab-btn" data-tab="t-qpm">{_bi("QPM &amp; PIB Potențial", "QPM &amp; Potential GDP")}</button>
         <button class="tab-btn" data-tab="t-irf">{_bi("IRF &amp; Decompunere", "IRFs &amp; Shock Decomp.")}</button>
@@ -519,7 +530,7 @@ def _build_site_html(bundle: dict[str, Any], ga4_id: str | None = None) -> str:
         <div class="panel"><div id="fig_fiscal_debt"></div></div>
         <div class="panel"><div id="fig_ext_rates"></div></div>
         <div class="panel">
-          <h3>{_bi("Tablou Comparativ Anual (2026–2031)", "Annual Scenario Comparison Table (2026–2031)")}</h3>
+          <h3>{_bi(f"Tablou Comparativ Anual ({h_start}–{h_end})", f"Annual Scenario Comparison Table ({h_start}–{h_end})")}</h3>
           <div class="table-wrap">
             <table>
               <thead>
@@ -576,7 +587,7 @@ def _build_site_html(bundle: dict[str, Any], ga4_id: str | None = None) -> str:
           <div id="fig_fpp_box"></div>
         </div>
         <div class="panel">
-          <h3>{_bi("Tabel Validare Backtesting Out-of-Sample RMSE (2017–2024)", "Out-of-Sample RMSE Backtesting Table (2017–2024)")}</h3>
+          <h3>{_bi(f"Tabel Validare Backtesting Out-of-Sample RMSE (2017–{bt_end_yr})", f"Out-of-Sample RMSE Backtesting Table (2017–{bt_end_yr})")}</h3>
           <div class="table-wrap">
             <table>
               <thead>
@@ -621,11 +632,11 @@ def _build_site_html(bundle: dict[str, Any], ga4_id: str | None = None) -> str:
           </div>
           <hr style="border:none;border-top:1px solid #DCE3EC;margin:14px 0;" />
           <div style="font-size:13px;">
-            <div><b>{_bi("Rezultat Simulat (2030 / 2031):", "Simulated Outcome (2030 / 2031):")}</b></div>
-            <div style="margin-top:6px;">{_bi("Sold bugetar 2030:", "2030 Fiscal Balance:")} <b id="simDef30">-</b></div>
-            <div>{_bi("Datorie publică 2031:", "2031 Public Debt:")} <b id="simDebt31">-</b></div>
-            <div>{_bi("Inflație IAPC 2030:", "2030 HICP Inflation:")} <b id="simInf30">-</b></div>
-            <div>{_bi("Creștere PIB 2030:", "2030 Real GDP Growth:")} <b id="simGdp30">-</b></div>
+            <div><b>{_bi(f"Rezultat Simulat ({h_mid} / {h_end}):", f"Simulated Outcome ({h_mid} / {h_end}):")}</b></div>
+            <div style="margin-top:6px;">{_bi(f"Sold bugetar {h_mid}:", f"{h_mid} Fiscal Balance:")} <b id="simDef30">-</b></div>
+            <div>{_bi(f"Datorie publică {h_end}:", f"{h_end} Public Debt:")} <b id="simDebt31">-</b></div>
+            <div>{_bi(f"Inflație IAPC {h_mid}:", f"{h_mid} HICP Inflation:")} <b id="simInf30">-</b></div>
+            <div>{_bi(f"Creștere PIB {h_mid}:", f"{h_mid} Real GDP Growth:")} <b id="simGdp30">-</b></div>
           </div>
         </div>
         <div class="panel"><div id="fig_sim_main"></div></div>
@@ -660,7 +671,8 @@ def _build_site_html(bundle: dict[str, Any], ga4_id: str | None = None) -> str:
           <ul>
             <li>{_bi("<b>Buclă închisă:</b> Convergență în 14–17 iterații (&lt;2&times;10<sup>-4</sup>) între FPP anual și QPM trimestrial agregat.", "<b>Closed Loop:</b> Converges in 14–17 outer iterations (&lt;2&times;10<sup>-4</sup>) between annual FPP and aggregated QPM.")}</li>
             <li>{_bi(f"<b>Zero-Checks:</b> 126/126 identități contabile trec cu <code>PASS</code> (eroare maximă {max_zc_err:.2e}).", f"<b>Zero-Checks:</b> 126/126 accounting identities pass with <code>PASS</code> (max error {max_zc_err:.2e}).")}</li>
-            <li>{_bi("<b>Validare empirică:</b> 5 IRF-uri canonice, decompunere istorică exactă (2015–2025) și backtesting OOS (Theil's U = 0,643 la 8T pe <i>output gap</i>).", "<b>Empirical Validation:</b> 5 canonical IRFs, exact historical shock decomposition (2015–2025), and OOS backtesting (Theil's U = 0.643 at 8Q output gap).")}</li>
+            <li>{_bi(f"<b>Validare empirică:</b> 5 IRF-uri canonice, decompunere istorică exactă ({d_start}–{d_end}) și backtesting OOS (2017–{bt_end_yr}).", f"<b>Empirical Validation:</b> 5 canonical IRFs, exact historical shock decomposition ({d_start}–{d_end}), and OOS backtesting (2017–{bt_end_yr}).")}</li>
+            <li>{_bi("<b>Actualizare automată trimestrială:</b> Pipeline GitHub Actions pe 25 Ian / 25 Apr / 25 Iul / 25 Oct cu re-estimare ECM/MVF și audit Zero-Check.", "<b>Automated Quarterly Refresh:</b> Scheduled GitHub Actions pipeline on Jan 25 / Apr 25 / Jul 25 / Oct 25 with ECM/MVF re-estimation and Zero-Check gating.")}</li>
           </ul>
         </div>
       </div>
@@ -961,7 +973,7 @@ def _build_site_html(bundle: dict[str, Any], ga4_id: str | None = None) -> str:
         {{ x: yrs, y: simDebt, name: en ? "Simulated Debt" : "Simulare Datorie", line: {{ color: "#C62828", width: 3 }}, xaxis: "x4", yaxis: "y4" }}
       ];
       const layout = {{
-        title: en ? "Simulated Trajectories vs. Baseline (2026–2031)" : "Traiectorii Simulate vs. Baseline (2026–2031)",
+        title: (en ? "Simulated Trajectories vs. Baseline (" : "Traiectorii Simulate vs. Baseline (") + yrs[0] + "–" + yrs[yrs.length - 1] + ")",
         height: 480, template: "plotly_white",
         grid: {{ rows: 2, columns: 2, pattern: "independent" }},
         yaxis: {{ title: en ? "Real GDP (%)" : "PIB (%)" }},

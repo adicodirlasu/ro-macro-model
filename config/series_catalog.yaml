@@ -47,12 +47,21 @@ eurostat:
         unit: [PC_ACT]
     prc_hicp_midx:
       sector: prices
-      description: "IAPC / HICP lunar (Headline, Core, Alimente, Energie, Servicii)"
+      description: "IAPC / HICP lunar (Headline, Core, Alimente, Energie, Servicii) — serie istorică până la 2025-12"
       params:
         lang: EN
         geo: [RO, EA20]
         coicop: [CP00, TOT_X_NRG_FOOD, FOOD, NRG, SERV, IGD]
         unit: [I15]
+
+    prc_hicp_minr:
+      sector: prices
+      description: "IAPC / HICP lunar rebazat (2025=100, ECOICOP v2) — serie 2025-12+"
+      params:
+        lang: EN
+        geo: [RO, EA20]
+        coicop18: [TOTAL, TOT_X_NRG_FOOD, FOOD, NRG, SERV, IGD]
+        unit: [I25, I15]
     sts_inpp_m:
       sector: prices
       description: "Indicele Prețurilor Producției Industriale (IPPI total industrie)"

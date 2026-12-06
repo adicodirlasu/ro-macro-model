@@ -141,13 +141,18 @@ def run_all_qpm() -> None:
     irf_df.to_csv(irf_path, index=False)
     print(f"IRF-uri canonice salvate în: {irf_path} ({len(irf_df)} rânduri)")
 
-    # 3. Prognoze trimestriale 2026Q1–2031Q4 (Baseline & Consolidare EDP)
+    # 3. Prognoze trimestriale rolling (Baseline & Consolidare EDP)
     forecasts, fc_conv = run_qpm_scenarios(hist_df, params)
     for sc_name, df in forecasts.items():
         fname = "qpm_forecast_baseline.csv" if sc_name == "baseline" else "qpm_forecast_edp.csv"
         fpath = PROCESSED_DIR / fname
         df.to_csv(fpath)
-        print(f"Prognoză QPM '{sc_name}' salvată: {fpath} | 2026Q4 pi_4q={df.loc['2026Q4','pi_4q']:.2f}% | 2031Q4 pi_4q={df.loc['2031Q4','pi_4q']:.2f}% | i_bnr={df.loc['2031Q4','i_bnr']:.2f}%")
+        q_y1 = df.index[min(3, len(df) - 1)]
+        q_end = df.index[-1]
+        print(
+            f"Prognoză QPM '{sc_name}' salvată: {fpath} | {q_y1} pi_4q={df.loc[q_y1,'pi_4q']:.2f}% | "
+            f"{q_end} pi_4q={df.loc[q_end,'pi_4q']:.2f}% | i_bnr={df.loc[q_end,'i_bnr']:.2f}%"
+        )
 
     # 4. Raport convergență
     conv_report = irf_conv + fc_conv

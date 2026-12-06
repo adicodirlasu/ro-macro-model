@@ -19,15 +19,27 @@ class TestPhase5Deliverables(unittest.TestCase):
     """Verificări automate pentru toate livrabilele finale RO-FPP/QPM."""
 
     def test_html_dashboard_offline_and_complete(self) -> None:
+        import pandas as pd
+
         dash_path = OUTPUTS_DIR / "RO_Macro_Dashboard.html"
         self.assertTrue(dash_path.exists(), "Lipsește outputs/RO_Macro_Dashboard.html")
         self.assertGreater(dash_path.stat().st_size, 1_000_000, "Dashboard HTML prea mic (lipsește Plotly JS?)")
+
+        sum_df = pd.read_csv(OUTPUTS_DIR / "coupled_scenarios_summary.csv")
+        h_end = int(sum_df["year"].max())
+        base_end = sum_df[(sum_df["scenario"] == "baseline") & (sum_df["year"] == h_end)].iloc[0]
+        edp_end = sum_df[(sum_df["scenario"] == "edp_adjustment") & (sum_df["year"] == h_end)].iloc[0]
 
         text = dash_path.read_text(encoding="utf-8")
         self.assertNotIn('<script src="http', text, "Dashboard-ul nu este 100% offline")
         for tab_id in ("tab-exec", "tab-srdsf", "tab-qpm", "tab-val", "tab-ecm", "tab-sim"):
             self.assertIn(f'id="{tab_id}"', text)
-        for token in ("România", "Inflație", "74.68%", "58.45%"):
+        for token in (
+            "România",
+            "Inflație",
+            f"{base_end['gov_debt_pct_gdp']:.2f}%",
+            f"{edp_end['gov_debt_pct_gdp']:.2f}%",
+        ):
             self.assertIn(token, text)
 
     def test_streamlit_app_syntax_and_live_simulator(self) -> None:

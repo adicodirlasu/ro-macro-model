@@ -9,6 +9,8 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from src.models.horizon import resolve_qpm_quarters
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_DIR = PROJECT_ROOT / "config"
 PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
@@ -358,37 +360,48 @@ def run_qpm_scenarios(
     hist_df: pd.DataFrame,
     params: dict[str, Any],
 ) -> tuple[dict[str, pd.DataFrame], list[dict[str, Any]]]:
-    """Rulează prognoza trimestrială QPM 2026Q1–2031Q4 pentru Baseline și Consolidare EDP."""
+    """Rulează prognoza trimestrială QPM pe orizontul rolling pentru Baseline și Consolidare EDP."""
     ss = params["steady_state"]
-    quarters = pd.period_range("2026Q1", "2031Q4", freq="Q").astype(str)
-    T = len(quarters)
-    sim_T = T + 20  # Buffer de 20 trimestre pentru condiție terminală curată
-
-    r25q4 = hist_df.loc["2025Q4"]
-    r25q3 = hist_df.loc["2025Q3"]
-    r25q2 = hist_df.loc["2025Q2"]
-
-    init_2025 = {
-        "y_hat_m1": float(r25q4["output_gap_mvf_pct"]),
-        "ulc_hat_m1": float(r25q4["ulc_gap_pct"]),
-        "pi_core_m1": float(r25q4["pi_core_qoq_ann_pct"]),
-        "pi_food_m1": float(r25q4["pi_food_qoq_ann_pct"]),
-        "pi_nrg_m1": float(r25q4["pi_energy_qoq_ann_pct"]),
-        "pi_all_m1": float(r25q4["pi_all_qoq_ann_pct"]),
-        "pi_all_m2": float(r25q3["pi_all_qoq_ann_pct"]),
-        "pi_all_m3": float(r25q2["pi_all_qoq_ann_pct"]),
-        "i_bnr_m1": 6.50,
-        "i_robor_m1": float(r25q4["robor_3m_pct"]),
-        "i_robor_m2": float(r25q3["robor_3m_pct"]),
-        "z_hat_m1": float(r25q4["reer_gap_pct"]),
-        "e_log_0": float(np.log(r25q4["eur_ron_avg"])),
-    }
-
     fpp_base = pd.read_csv(PROCESSED_DIR / "fpp_proj_baseline.csv", index_col=0)
     fpp_edp = pd.read_csv(PROCESSED_DIR / "fpp_proj_edp_adjustment.csv", index_col=0)
 
+    n_years = len(fpp_base)
+    anchor_year = int(fpp_base.index.min()) - 1
+    quarters = resolve_qpm_quarters(anchor_year, n_years=n_years)
+    T = len(quarters)
+    sim_T = T + 20  # Buffer de 20 trimestre pentru condiție terminală curată
+
+    q4_str, q3_str, q2_str = f"{anchor_year}Q4", f"{anchor_year}Q3", f"{anchor_year}Q2"
+    r_q4 = hist_df.loc[q4_str]
+    r_q3 = hist_df.loc[q3_str]
+    r_q2 = hist_df.loc[q2_str]
+
+    if "bnr_policy_rate_pct" in r_q4.index and pd.notna(r_q4["bnr_policy_rate_pct"]):
+        i_bnr_init = float(r_q4["bnr_policy_rate_pct"])
+    elif anchor_year == 2025:
+        i_bnr_init = 6.50
+    else:
+        i_bnr_init = float(r_q4["robor_3m_pct"])
+
+    init_anchor = {
+        "y_hat_m1": float(r_q4["output_gap_mvf_pct"]),
+        "ulc_hat_m1": float(r_q4["ulc_gap_pct"]),
+        "pi_core_m1": float(r_q4["pi_core_qoq_ann_pct"]),
+        "pi_food_m1": float(r_q4["pi_food_qoq_ann_pct"]),
+        "pi_nrg_m1": float(r_q4["pi_energy_qoq_ann_pct"]),
+        "pi_all_m1": float(r_q4["pi_all_qoq_ann_pct"]),
+        "pi_all_m2": float(r_q3["pi_all_qoq_ann_pct"]),
+        "pi_all_m3": float(r_q2["pi_all_qoq_ann_pct"]),
+        "i_bnr_m1": i_bnr_init,
+        "i_robor_m1": float(r_q4["robor_3m_pct"]),
+        "i_robor_m2": float(r_q3["robor_3m_pct"]),
+        "z_hat_m1": float(r_q4["reer_gap_pct"]),
+        "e_log_0": float(np.log(r_q4["eur_ron_avg"])),
+    }
+
     results: dict[str, pd.DataFrame] = {}
     conv_list: list[dict[str, Any]] = []
+    h_start = anchor_year + 1
 
     for sc_name, fpp_df in [("baseline", fpp_base), ("edp_adjustment", fpp_edp)]:
         idx = pd.RangeIndex(0, sim_T)
@@ -408,32 +421,35 @@ def run_qpm_scenarios(
             index=idx,
         )
 
-        # Efect rezidual TVA + liberalizare energie în prima jumătate a lui 2026
-        shocks.loc[0, "sh_vat"] = 1.60
-        shocks.loc[1, "sh_vat"] = 0.80
+        # Efect rezidual TVA + liberalizare energie în prima jumătate a lui 2026 (dacă este în orizont)
+        if "2026Q1" in quarters:
+            shocks.loc[quarters.index("2026Q1"), "sh_vat"] = 1.60
+        if "2026Q2" in quarters:
+            shocks.loc[quarters.index("2026Q2"), "sh_vat"] = 0.80
 
         for q_i, q_str in enumerate(quarters):
             yr = int(q_str[:4])
+            h_idx = yr - h_start
             prem_bps = float(fpp_df.loc[yr, "sovereign_spread_bps"])
             exog.loc[q_i, "prem_hat"] = (prem_bps - 280.0) / 100.0
             exog.loc[q_i, "i_star"] = 2.25 if yr <= 2027 else 2.50
 
-            if yr == 2026:
+            if h_idx == 0:
                 exog.loc[q_i, "fiscal_impulse"] = -0.80
-            elif sc_name == "edp_adjustment" and 2027 <= yr <= 2030:
+            elif sc_name == "edp_adjustment" and 1 <= h_idx <= 4:
                 exog.loc[q_i, "fiscal_impulse"] = -0.75
-            elif sc_name == "baseline" and yr >= 2027:
+            elif sc_name == "baseline" and h_idx >= 1:
                 exog.loc[q_i, "fiscal_impulse"] = 0.15
 
-        sim_df, meta = solve_qpm_path(init_2025, exog, shocks, params)
+        sim_df, meta = solve_qpm_path(init_anchor, exog, shocks, params)
         meta["name"] = f"forecast_{sc_name}"
         conv_list.append(meta)
 
-        proj_24 = sim_df.iloc[:T].copy()
-        proj_24.index = quarters
-        proj_24.index.name = "quarter"
-        proj_24["scenario"] = sc_name
-        proj_24["pot_growth_pct"] = [2.25 if int(q[:4]) == 2026 else 2.50 for q in quarters]
-        results[sc_name] = proj_24
+        proj_h = sim_df.iloc[:T].copy()
+        proj_h.index = quarters
+        proj_h.index.name = "quarter"
+        proj_h["scenario"] = sc_name
+        proj_h["pot_growth_pct"] = [2.25 if int(q[:4]) == h_start else 2.50 for q in quarters]
+        results[sc_name] = proj_h
 
     return results, conv_list

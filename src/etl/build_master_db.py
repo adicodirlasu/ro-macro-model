@@ -73,6 +73,37 @@ def _pick_first_available_unit(df: pd.DataFrame, candidates: Iterable[str], chec
     return next(iter(available))
 
 
+def _splice_hicp_monthly(hicp_raw: pd.DataFrame, geo: str, coicop: str) -> pd.Series:
+    """Îmbină continuu seriile lunare HICP I25 (baza 2025=100) și I15 (baza 2015=100)."""
+    base_mask = (hicp_raw["geo"] == geo) & (hicp_raw["coicop"] == coicop)
+
+    def _monthly_series(unit_code: str) -> pd.Series:
+        sub = hicp_raw[base_mask & (hicp_raw["unit"] == unit_code)].copy()
+        if sub.empty:
+            return pd.Series(dtype=float)
+        sub["time_str"] = sub["time"].astype(str).str.strip()
+        sub["val"] = pd.to_numeric(sub["value"], errors="coerce")
+        sub = sub.dropna(subset=["val"])
+        if sub.empty:
+            return pd.Series(dtype=float)
+        return sub.groupby("time_str")["val"].mean().sort_index()
+
+    s_i25 = _monthly_series("I25")
+    s_i15 = _monthly_series("I15")
+
+    if not s_i25.empty and not s_i15.empty:
+        overlap = s_i25.index.intersection(s_i15.index)
+        overlap = overlap[(s_i25.loc[overlap] > 0) & (s_i15.loc[overlap] > 0)]
+        if len(overlap) > 0:
+            scale = float((s_i25.loc[overlap] / s_i15.loc[overlap]).median())
+            spliced = s_i25.combine_first(s_i15 * scale)
+            return spliced.sort_index()
+        return s_i25
+    if not s_i25.empty:
+        return s_i25
+    return s_i15
+
+
 def build_quarterly_panel() -> pd.DataFrame:
     """Asamblează toate seriile din data/raw într-un panou trimestrial curat (2005Q1–prezent)."""
     gdp_raw = pd.read_csv(RAW_DIR / "eurostat_namq_10_gdp.csv")
@@ -80,6 +111,12 @@ def build_quarterly_panel() -> pd.DataFrame:
     ulc_raw = pd.read_csv(RAW_DIR / "eurostat_namq_10_lp_ulc.csv")
     une_raw = pd.read_csv(RAW_DIR / "eurostat_une_rt_q.csv")
     hicp_raw = pd.read_csv(RAW_DIR / "eurostat_prc_hicp_midx.csv")
+    hicp_minr_path = RAW_DIR / "eurostat_prc_hicp_minr.csv"
+    if hicp_minr_path.exists():
+        hicp_minr = pd.read_csv(hicp_minr_path).rename(columns={"coicop18": "coicop"})
+        if "coicop" in hicp_minr.columns:
+            hicp_minr["coicop"] = hicp_minr["coicop"].replace({"TOTAL": "CP00"})
+        hicp_raw = pd.concat([hicp_raw, hicp_minr], ignore_index=True)
     inpp_raw = pd.read_csv(RAW_DIR / "eurostat_sts_inpp_m.csv")
     gov_raw = pd.read_csv(RAW_DIR / "eurostat_gov_10q_ggnfa.csv")
     debt_raw = pd.read_csv(RAW_DIR / "eurostat_gov_10q_ggdebt.csv")
@@ -158,8 +195,7 @@ def build_quarterly_panel() -> pd.DataFrame:
         )
     )
 
-    # 2. Prețuri și Inflație (HICP lunar -> trimestrial medie, plus IPPI)
-    hicp_raw["q_time"] = _to_q_period(hicp_raw["time"])
+    # 2. Prețuri și Inflație (HICP lunar I25+I15 -> trimestrial medie, plus IPPI)
     for geo, g_tag in [("RO", "ro"), ("EA20", "ea20")]:
         for coicop, c_tag in [
             ("CP00", "all"),
@@ -169,9 +205,10 @@ def build_quarterly_panel() -> pd.DataFrame:
             ("SERV", "services"),
             ("IGD", "goods"),
         ]:
-            sub = hicp_raw[(hicp_raw["geo"] == geo) & (hicp_raw["coicop"] == coicop) & (hicp_raw["unit"] == "I15")]
-            if not sub.empty:
-                s = sub.groupby("q_time")["value"].mean()
+            s_m = _splice_hicp_monthly(hicp_raw, geo, coicop)
+            if not s_m.empty:
+                q_idx = _to_q_period(pd.Series(s_m.index, index=s_m.index))
+                s = pd.Series(s_m.values, index=q_idx).groupby(level=0).mean().sort_index()
                 s.name = f"hicp_{g_tag}_{c_tag}_idx"
                 series_list.append(s)
 

@@ -22,6 +22,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.models.coupled_fpp_qpm import run_all_coupled
 from src.models.fpp_engine import load_fpp_inputs
+from src.models.horizon import detect_last_complete_year
 from src.models.qpm_engine import load_qpm_params
 from src.models.srdsf_fan_charts import run_srdsf_monte_carlo
 from src.models.validation_suite import compute_historical_shock_decomposition, run_out_of_sample_backtest
@@ -31,11 +32,14 @@ OUTPUT_DIR = PROJECT_ROOT / "outputs"
 
 
 def _plot_coupled_scenarios(fpp_dict: dict[str, pd.DataFrame], a_hist: pd.DataFrame) -> Path:
-    """Generează panelul 2×2 pentru scenariile cuplate FPP↔QPM (Istoric 2022–2025 + Prognoză 2026–2031)."""
-    hist = a_hist.loc[2022:2025].copy()
+    """Generează panelul 2×2 pentru scenariile cuplate FPP↔QPM (Istoric + Prognoză rolling)."""
+    anchor_year = detect_last_complete_year(a_hist)
+    hist_start = max(int(a_hist.index.min()), anchor_year - 3)
+    hist = a_hist.loc[hist_start:anchor_year].copy()
     hist["inflation_ro_pct"] = hist["hicp_ro_all_yoy_pct"]
     yrs_h = hist.index.values
     yrs_p = fpp_dict["baseline"].index.values
+    h_end = int(yrs_p.max())
 
     styles = {
         "baseline": ("Baseline (Politici legiferate)", "#0F2942", "-", 2.1),
@@ -44,7 +48,7 @@ def _plot_coupled_scenarios(fpp_dict: dict[str, pd.DataFrame], a_hist: pd.DataFr
     }
 
     fig, axes = plt.subplots(2, 2, figsize=(12.2, 8.2), sharex=True)
-    fig.suptitle("Model Cuplat RO-FPP/QPM — Traiectorii Scenarii (2022–2031)", fontsize=12.5, fontweight="bold", color="#0F2942")
+    fig.suptitle(f"Model Cuplat RO-FPP/QPM — Traiectorii Scenarii ({hist_start}–{h_end})", fontsize=12.5, fontweight="bold", color="#0F2942")
 
     panels = [
         (axes[0, 0], "gdp_real_yoy_pct", "Creștere PIB Real (%)", True),
@@ -55,12 +59,12 @@ def _plot_coupled_scenarios(fpp_dict: dict[str, pd.DataFrame], a_hist: pd.DataFr
 
     for ax, col, title, show_leg in panels:
         ax.plot(yrs_h, hist[col], color="#475467", lw=2.2, marker="o", ms=4, label="Istoric (Eurostat/BCE)")
-        ax.axvline(2025.5, color="#98A2B3", lw=1.0, ls="--")
+        ax.axvline(anchor_year + 0.5, color="#98A2B3", lw=1.0, ls="--")
         for sc_name, (lbl, color, ls, lw) in styles.items():
             df = fpp_dict[sc_name]
-            # Conectăm vizual ultimul punct istoric 2025 la 2026
-            x_full = np.concatenate([[2025], yrs_p])
-            y_full = np.concatenate([[hist.loc[2025, col]], df[col].values])
+            # Conectăm vizual ultimul punct istoric la primul an de prognoză
+            x_full = np.concatenate([[anchor_year], yrs_p])
+            y_full = np.concatenate([[hist.loc[anchor_year, col]], df[col].values])
             ax.plot(x_full, y_full, color=color, ls=ls, lw=lw, marker="o", ms=3.5, label=lbl)
         if col == "gov_bal_pct_gdp":
             ax.axhline(-3.0, color="#C59B27", lw=1.2, ls="-.", label="Prag EDP (−3% PIB)")
@@ -96,7 +100,10 @@ def _plot_historical_decomposition(decomp_df: pd.DataFrame) -> Path:
     ]
 
     fig, axes = plt.subplots(2, 1, figsize=(12.5, 8.8), sharex=True)
-    fig.suptitle("Descompunerea Istorică a Șocurilor QPM România (2015Q1–2025Q4)", fontsize=12.5, fontweight="bold", color="#0F2942")
+    fig.suptitle(
+        f"Descompunerea Istorică a Șocurilor QPM România ({decomp_df.index.min()}–{decomp_df.index.max()})",
+        fontsize=12.5, fontweight="bold", color="#0F2942",
+    )
 
     for ax, target_var, ylabel in [
         (axes[0], "y_hat", "Output Gap (%)"),
@@ -132,7 +139,10 @@ def _plot_historical_decomposition(decomp_df: pd.DataFrame) -> Path:
 
 def _plot_srdsf_fan_charts(fan_df: pd.DataFrame, a_hist: pd.DataFrame) -> Path:
     """Generează Fan Charts Monte Carlo side-by-side pentru Datoria Publică (Baseline vs EDP)."""
-    hist = a_hist.loc[2021:2025, "gov_debt_pct_gdp"]
+    anchor_year = detect_last_complete_year(a_hist)
+    hist_start = max(int(a_hist.index.min()), anchor_year - 4)
+    hist = a_hist.loc[hist_start:anchor_year, "gov_debt_pct_gdp"]
+    h_end = int(fan_df["year"].max())
 
     fig, axes = plt.subplots(1, 2, figsize=(12.2, 5.2), sharey=True)
     fig.suptitle("SRDSF Fan Charts — Datoria Publică Brută (% PIB, 1.000 Simulări Monte Carlo)", fontsize=12, fontweight="bold", color="#0F2942")
@@ -148,16 +158,16 @@ def _plot_srdsf_fan_charts(fan_df: pd.DataFrame, a_hist: pd.DataFrame) -> Path:
         x_full = np.concatenate([hist.index.values, yrs_p])
 
         # Istoric
-        ax.plot(hist.index.values, hist.values, color="#1D2939", lw=2.3, marker="o", ms=4, label="Istoric (2021–2025)")
+        ax.plot(hist.index.values, hist.values, color="#1D2939", lw=2.3, marker="o", ms=4, label=f"Istoric ({hist_start}–{anchor_year})")
 
-        # Benzi ancorate din 2025
-        d25 = float(hist.loc[2025])
-        yrs_band = np.concatenate([[2025], yrs_p])
-        p10 = np.concatenate([[d25], sub["p10"].values])
-        p25 = np.concatenate([[d25], sub["p25"].values])
-        p50 = np.concatenate([[d25], sub["p50"].values])
-        p75 = np.concatenate([[d25], sub["p75"].values])
-        p90 = np.concatenate([[d25], sub["p90"].values])
+        # Benzi ancorate din ultimul an complet
+        d_anch = float(hist.loc[anchor_year])
+        yrs_band = np.concatenate([[anchor_year], yrs_p])
+        p10 = np.concatenate([[d_anch], sub["p10"].values])
+        p25 = np.concatenate([[d_anch], sub["p25"].values])
+        p50 = np.concatenate([[d_anch], sub["p50"].values])
+        p75 = np.concatenate([[d_anch], sub["p75"].values])
+        p90 = np.concatenate([[d_anch], sub["p90"].values])
 
         ax.fill_between(yrs_band, p10, p90, color=band_outer, alpha=0.45, label="Interval P10–P90")
         ax.fill_between(yrs_band, p25, p75, color=band_inner, alpha=0.45, label="Interval P25–P75")
@@ -169,12 +179,12 @@ def _plot_srdsf_fan_charts(fan_df: pd.DataFrame, a_hist: pd.DataFrame) -> Path:
         ax.tick_params(axis="x", rotation=35)
         ax.grid(alpha=0.25)
 
-        r31 = sub[sub["year"] == 2031].iloc[0]
+        r_end = sub[sub["year"] == h_end].iloc[0]
         box_txt = (
-            f"2031 Mediană (P50): {r31['p50']:.1f}% PIB\n"
-            f"2031 Interval P10–P90: {r31['p10']:.1f}%–{r31['p90']:.1f}%\n"
-            f"P(Datorie > 75% în 2031): {r31['prob_above_75_pct']:.1f}%\n"
-            f"P(Stabilizare Δd ≤ 0): {r31['prob_debt_stabilizing_pct']:.1f}%"
+            f"{h_end} Mediană (P50): {r_end['p50']:.1f}% PIB\n"
+            f"{h_end} Interval P10–P90: {r_end['p10']:.1f}%–{r_end['p90']:.1f}%\n"
+            f"P(Datorie > 75% în {h_end}): {r_end['prob_above_75_pct']:.1f}%\n"
+            f"P(Stabilizare Δd ≤ 0): {r_end['prob_debt_stabilizing_pct']:.1f}%"
         )
         ax.text(
             0.04, 0.95, box_txt, transform=ax.transAxes, va="top", ha="left",
@@ -239,8 +249,9 @@ def run_all_phase4() -> None:
     # 4. Simulări Monte Carlo SRDSF (1.000 rulări)
     fan_df = run_srdsf_monte_carlo(coupled["fpp"], a_hist, scenarios=("baseline", "edp_adjustment"), n_sims=1000, seed=42)
     fan_df.to_csv(OUTPUT_DIR / "srdsf_fan_charts_percentiles.csv", index=False)
-    print("\n=== Fan Charts SRDSF 2031 ===")
-    print(fan_df[fan_df["year"] == 2031].round(2).to_string(index=False))
+    h_end = int(fan_df["year"].max())
+    print(f"\n=== Fan Charts SRDSF {h_end} ===")
+    print(fan_df[fan_df["year"] == h_end].round(2).to_string(index=False))
 
     # 5. Grafice PNG
     p1 = _plot_coupled_scenarios(coupled["fpp"], a_hist)

@@ -21,7 +21,9 @@ class TestFppPhase2Model(unittest.TestCase):
         self.assertTrue((OUTPUT_DIR / "fpp_scenarios_summary.csv").exists())
         self.assertTrue((OUTPUT_DIR / "fpp_zero_checks_forecast.csv").exists())
         self.assertTrue((OUTPUT_DIR / "fpp_convergence_report.json").exists())
-        self.assertTrue((OUTPUT_DIR / "RO_FPP_Projections_2026_2031.xlsx").exists())
+        base = pd.read_csv(PROCESSED_DIR / "fpp_proj_baseline.csv", index_col=0)
+        h_start, h_end = int(base.index.min()), int(base.index.max())
+        self.assertTrue((OUTPUT_DIR / f"RO_FPP_Projections_{h_start}_{h_end}.xlsx").exists())
         for sc in ("baseline", "edp_adjustment", "adverse_fx_rates"):
             self.assertTrue((PROCESSED_DIR / f"fpp_proj_{sc}.csv").exists())
 
@@ -43,21 +45,24 @@ class TestFppPhase2Model(unittest.TestCase):
         edp = pd.read_csv(PROCESSED_DIR / "fpp_proj_edp_adjustment.csv", index_col=0)
         adv = pd.read_csv(PROCESSED_DIR / "fpp_proj_adverse_fx_rates.csv", index_col=0)
 
-        # 1. Programul EDP aduce deficitul sub 3% din PIB până în 2030–2031
-        self.assertGreater(edp.loc[2030, "gov_bal_pct_gdp"], -3.0)
-        self.assertGreater(edp.loc[2031, "gov_bal_pct_gdp"], -3.0)
+        years = sorted(int(y) for y in base.index)
+        h1, h_mid, h_end = years[1], years[-2], years[-1]
+
+        # 1. Programul EDP aduce deficitul sub 3% din PIB până la finalul orizontului
+        self.assertGreater(edp.loc[h_mid, "gov_bal_pct_gdp"], -3.0)
+        self.assertGreater(edp.loc[h_end, "gov_bal_pct_gdp"], -3.0)
 
         # 2. EDP îmbunătățește deficitul, datoria, contul curent și spread-ul față de Baseline
-        self.assertGreater(edp.loc[2030, "gov_bal_pct_gdp"], base.loc[2030, "gov_bal_pct_gdp"])
-        self.assertLess(edp.loc[2030, "gov_debt_pct_gdp"], base.loc[2030, "gov_debt_pct_gdp"])
-        self.assertGreater(edp.loc[2030, "bop_ca_pct_gdp"], base.loc[2030, "bop_ca_pct_gdp"])
-        self.assertLess(edp.loc[2030, "sovereign_spread_bps"], base.loc[2030, "sovereign_spread_bps"])
+        self.assertGreater(edp.loc[h_mid, "gov_bal_pct_gdp"], base.loc[h_mid, "gov_bal_pct_gdp"])
+        self.assertLess(edp.loc[h_mid, "gov_debt_pct_gdp"], base.loc[h_mid, "gov_debt_pct_gdp"])
+        self.assertGreater(edp.loc[h_mid, "bop_ca_pct_gdp"], base.loc[h_mid, "bop_ca_pct_gdp"])
+        self.assertLess(edp.loc[h_mid, "sovereign_spread_bps"], base.loc[h_mid, "sovereign_spread_bps"])
 
-        # 3. Stresul advers crește datoria (prin reevaluare FX în 2027) și spread-ul față de Baseline
-        self.assertGreater(adv.loc[2027, "fx_reval_pp"], base.loc[2027, "fx_reval_pp"] + 2.0)
-        self.assertGreater(adv.loc[2027, "gov_debt_pct_gdp"], base.loc[2027, "gov_debt_pct_gdp"])
-        self.assertGreater(adv.loc[2030, "gov_debt_pct_gdp"], base.loc[2030, "gov_debt_pct_gdp"])
-        self.assertGreater(adv.loc[2027, "sovereign_spread_bps"], base.loc[2027, "sovereign_spread_bps"])
+        # 3. Stresul advers crește datoria (prin reevaluare FX în anul 2) și spread-ul față de Baseline
+        self.assertGreater(adv.loc[h1, "fx_reval_pp"], base.loc[h1, "fx_reval_pp"] + 2.0)
+        self.assertGreater(adv.loc[h1, "gov_debt_pct_gdp"], base.loc[h1, "gov_debt_pct_gdp"])
+        self.assertGreater(adv.loc[h_mid, "gov_debt_pct_gdp"], base.loc[h_mid, "gov_debt_pct_gdp"])
+        self.assertGreater(adv.loc[h1, "sovereign_spread_bps"], base.loc[h1, "sovereign_spread_bps"])
 
 
 if __name__ == "__main__":

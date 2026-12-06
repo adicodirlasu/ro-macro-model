@@ -71,12 +71,13 @@ class TestQpmPhase3Model(unittest.TestCase):
     def test_qpm_forecast_anchors_to_bnr_target(self) -> None:
         base = pd.read_csv(PROCESSED_DIR / "qpm_forecast_baseline.csv", index_col=0)
         edp = pd.read_csv(PROCESSED_DIR / "qpm_forecast_edp.csv", index_col=0)
+        q_end = str(edp.index[-1])
         # Sub scenariul de consolidare EDP, inflația converge exact în banda BNR 2.5% ± 1 pp
-        self.assertGreaterEqual(edp.loc["2031Q4", "pi_4q"], 1.5)
-        self.assertLessEqual(edp.loc["2031Q4", "pi_4q"], 3.5)
+        self.assertGreaterEqual(edp.loc[q_end, "pi_4q"], 1.5)
+        self.assertLessEqual(edp.loc[q_end, "pi_4q"], 3.5)
         # Consolidarea EDP reduce presiunile inflaționiste și dobânda necesară față de Baseline (prima de risc mai mică)
-        self.assertLess(edp.loc["2031Q4", "pi_4q"], base.loc["2031Q4", "pi_4q"])
-        self.assertLess(edp.loc["2031Q4", "i_bnr"], base.loc["2031Q4", "i_bnr"])
+        self.assertLess(edp.loc[q_end, "pi_4q"], base.loc[q_end, "pi_4q"])
+        self.assertLess(edp.loc[q_end, "i_bnr"], base.loc[q_end, "i_bnr"])
 
 
 if __name__ == "__main__":

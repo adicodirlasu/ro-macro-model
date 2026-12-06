@@ -9,6 +9,12 @@ import numpy as np
 import pandas as pd
 
 from src.models.fpp_engine import load_fpp_inputs, simulate_fpp_scenario
+from src.models.horizon import (
+    detect_last_complete_year,
+    lookup_horizon_param,
+    lookup_year_param,
+    resolve_qpm_quarters,
+)
 from src.models.qpm_engine import load_qpm_params, solve_qpm_path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -27,28 +33,38 @@ def _build_qpm_inputs_from_fpp(
     ext = fpp_config["common_external"]
     scen = fpp_config["scenarios"][scenario_name]
 
-    quarters = pd.period_range("2026Q1", "2031Q4", freq="Q").astype(str)
+    n_years = len(fpp_df)
+    anchor_year = int(fpp_df.index.min()) - 1
+    h_start = anchor_year + 1
+    quarters = resolve_qpm_quarters(anchor_year, n_years=n_years)
     T = len(quarters)
     sim_T = T + 20
 
-    r25q4 = hist_q_df.loc["2025Q4"]
-    r25q3 = hist_q_df.loc["2025Q3"]
-    r25q2 = hist_q_df.loc["2025Q2"]
+    r_q4 = hist_q_df.loc[f"{anchor_year}Q4"]
+    r_q3 = hist_q_df.loc[f"{anchor_year}Q3"]
+    r_q2 = hist_q_df.loc[f"{anchor_year}Q2"]
 
-    init_2025 = {
-        "y_hat_m1": float(r25q4["output_gap_mvf_pct"]),
-        "ulc_hat_m1": float(r25q4["ulc_gap_pct"]),
-        "pi_core_m1": float(r25q4["pi_core_qoq_ann_pct"]),
-        "pi_food_m1": float(r25q4["pi_food_qoq_ann_pct"]),
-        "pi_nrg_m1": float(r25q4["pi_energy_qoq_ann_pct"]),
-        "pi_all_m1": float(r25q4["pi_all_qoq_ann_pct"]),
-        "pi_all_m2": float(r25q3["pi_all_qoq_ann_pct"]),
-        "pi_all_m3": float(r25q2["pi_all_qoq_ann_pct"]),
-        "i_bnr_m1": 6.50,
-        "i_robor_m1": float(r25q4["robor_3m_pct"]),
-        "i_robor_m2": float(r25q3["robor_3m_pct"]),
-        "z_hat_m1": float(r25q4["reer_gap_pct"]),
-        "e_log_0": float(np.log(r25q4["eur_ron_avg"])),
+    if "bnr_policy_rate_pct" in r_q4.index and pd.notna(r_q4["bnr_policy_rate_pct"]):
+        i_bnr_init = float(r_q4["bnr_policy_rate_pct"])
+    elif anchor_year == 2025:
+        i_bnr_init = 6.50
+    else:
+        i_bnr_init = float(r_q4["robor_3m_pct"])
+
+    init_anchor = {
+        "y_hat_m1": float(r_q4["output_gap_mvf_pct"]),
+        "ulc_hat_m1": float(r_q4["ulc_gap_pct"]),
+        "pi_core_m1": float(r_q4["pi_core_qoq_ann_pct"]),
+        "pi_food_m1": float(r_q4["pi_food_qoq_ann_pct"]),
+        "pi_nrg_m1": float(r_q4["pi_energy_qoq_ann_pct"]),
+        "pi_all_m1": float(r_q4["pi_all_qoq_ann_pct"]),
+        "pi_all_m2": float(r_q3["pi_all_qoq_ann_pct"]),
+        "pi_all_m3": float(r_q2["pi_all_qoq_ann_pct"]),
+        "i_bnr_m1": i_bnr_init,
+        "i_robor_m1": float(r_q4["robor_3m_pct"]),
+        "i_robor_m2": float(r_q3["robor_3m_pct"]),
+        "z_hat_m1": float(r_q4["reer_gap_pct"]),
+        "e_log_0": float(np.log(r_q4["eur_ron_avg"])),
     }
 
     idx = pd.RangeIndex(0, sim_T)
@@ -68,63 +84,67 @@ def _build_qpm_inputs_from_fpp(
         index=idx,
     )
 
-    # Șoc rezidual TVA/energie T1-T2 2026
-    shocks.loc[0, "sh_vat"] = 1.60
-    shocks.loc[1, "sh_vat"] = 0.80
+    # Șoc rezidual TVA/energie T1-T2 2026 (dacă 2026 se află în orizont)
+    if "2026Q1" in quarters:
+        shocks.loc[quarters.index("2026Q1"), "sh_vat"] = 1.60
+    if "2026Q2" in quarters:
+        shocks.loc[quarters.index("2026Q2"), "sh_vat"] = 0.80
 
-    # Șoc suplimentar de curs (+5% exogen în 2027Q1) + recesiune externă în scenariul advers
-    if scenario_name == "adverse_fx_rates":
-        shocks.loc[4, "sh_e"] = 4.50  # 2027Q1
+    # Șoc suplimentar de curs (+4.5% exogen în T1 al anului al 2-lea) în scenariul advers
+    if scenario_name == "adverse_fx_rates" and T > 4:
+        shocks.loc[4, "sh_e"] = 4.50
 
     for q_i, q_str in enumerate(quarters):
         yr = int(q_str[:4])
+        h_idx = yr - h_start
         prem_bps = float(fpp_df.loc[yr, "sovereign_spread_bps"])
         exog.loc[q_i, "prem_hat"] = float(np.clip((prem_bps - 280.0) / 100.0, -1.5, 5.5))
-        exog.loc[q_i, "i_star"] = float(ext["euribor_3m_pct"][yr])
-        exog.loc[q_i, "pi_star"] = float(ext["ea20_inflation_pct"][yr])
-        exog.loc[q_i, "y_ea_hat"] = float(scen["external_growth_shock_pp"][yr])
+        exog.loc[q_i, "i_star"] = lookup_year_param(ext["euribor_3m_pct"], yr)
+        exog.loc[q_i, "pi_star"] = lookup_year_param(ext["ea20_inflation_pct"], yr)
+        exog.loc[q_i, "y_ea_hat"] = lookup_horizon_param(scen, "external_growth_shock_pp", yr, h_idx, anchor_year, default=0.0)
 
-        # Impuls fiscal din pachetul de politici al scenariului
-        if yr == 2026:
+        # Impuls fiscal din pachetul de politici al scenariului (relativ la începutul orizontului)
+        if h_idx == 0:
             exog.loc[q_i, "fiscal_impulse"] = -0.80
-        elif scenario_name == "edp_adjustment" and 2027 <= yr <= 2030:
+        elif scenario_name == "edp_adjustment" and 1 <= h_idx <= 4:
             exog.loc[q_i, "fiscal_impulse"] = -0.75
-        elif scenario_name == "adverse_fx_rates" and yr in (2027, 2028):
-            exog.loc[q_i, "fiscal_impulse"] = -0.35  # Investiții UE mai mici
-        elif scenario_name == "baseline" and yr >= 2027:
+        elif scenario_name == "adverse_fx_rates" and h_idx in (1, 2):
+            exog.loc[q_i, "fiscal_impulse"] = -0.35
+        elif scenario_name == "baseline" and h_idx >= 1:
             exog.loc[q_i, "fiscal_impulse"] = 0.15
 
-    return init_2025, exog, shocks, list(quarters)
+    return init_anchor, exog, shocks, list(quarters)
 
 
 def _aggregate_qpm_to_annual(
-    qpm_24: pd.DataFrame,
+    qpm_df: pd.DataFrame,
     scen_cfg: dict[str, Any],
     hist_q_df: pd.DataFrame,
     a_df: pd.DataFrame,
 ) -> dict[int, dict[str, float]]:
-    """Agregă rezultatele trimestriale QPM (2026Q1–2031Q4) la valori anuale pentru FPP."""
-    # Nivel potențial trimestrial pornit din 2025Q4
-    y_pot_25q4 = float(hist_q_df.loc["2025Q4", "y_pot_mvf_clv"])
-    y_real_2025_avg = float(hist_q_df.loc["2025Q1":"2025Q4", "gdp_non_agri_real_sca_clv"].mean())
+    """Agregă rezultatele trimestriale QPM la valori anuale pentru FPP."""
+    anchor_year = detect_last_complete_year(a_df)
+    y_pot_anch_q4 = float(hist_q_df.loc[f"{anchor_year}Q4", "y_pot_mvf_clv"])
+    y_real_anch_avg = float(hist_q_df.loc[f"{anchor_year}Q1":f"{anchor_year}Q4", "gdp_non_agri_real_sca_clv"].mean())
 
-    y_pot_q = np.zeros(len(qpm_24))
-    y_level_q = np.zeros(len(qpm_24))
-    curr_pot = y_pot_25q4
-    for i, q_str in enumerate(qpm_24.index):
+    y_pot_q = np.zeros(len(qpm_df))
+    y_level_q = np.zeros(len(qpm_df))
+    curr_pot = y_pot_anch_q4
+    for i, q_str in enumerate(qpm_df.index):
         yr = int(q_str[:4])
-        g_pot_yr = float(scen_cfg["potential_growth_pct"][yr])
+        h_idx = yr - (anchor_year + 1)
+        g_pot_yr = lookup_horizon_param(scen_cfg, "potential_growth_pct", yr, h_idx, anchor_year, default=2.5)
         curr_pot = curr_pot * ((1.0 + g_pot_yr / 100.0) ** 0.25)
         y_pot_q[i] = curr_pot
-        y_level_q[i] = curr_pot * np.exp(float(qpm_24["y_hat"].iloc[i]) / 100.0)
+        y_level_q[i] = curr_pot * np.exp(float(qpm_df["y_hat"].iloc[i]) / 100.0)
 
-    df_tmp = qpm_24.copy()
+    df_tmp = qpm_df.copy()
     df_tmp["year"] = [int(q[:4]) for q in df_tmp.index]
     df_tmp["y_level_q"] = y_level_q
 
     ann_real_avg = df_tmp.groupby("year")["y_level_q"].mean()
     out: dict[int, dict[str, float]] = {}
-    prev_y_avg = y_real_2025_avg
+    prev_y_avg = y_real_anch_avg
 
     for yr in sorted(df_tmp["year"].unique()):
         sub = df_tmp[df_tmp["year"] == yr]
@@ -249,10 +269,11 @@ def run_all_coupled() -> dict[str, Any]:
         out_qpm[sc_name] = qpm_df
         zc_all.append(zc_df)
         metas.append(meta)
+        h_mid = fpp_df.index[-2]
         print(
             f"[Cuplat] '{sc_name}': conv={meta['outer_converged']} (it={meta['outer_iterations']}, diff={meta['max_outer_diff']:.2e}) | "
-            f"2030 def={fpp_df.loc[2030,'gov_bal_pct_gdp']:.2f}% | debt={fpp_df.loc[2030,'gov_debt_pct_gdp']:.2f}% | "
-            f"infl={fpp_df.loc[2030,'inflation_ro_pct']:.2f}% | EUR/RON={fpp_df.loc[2030,'eur_ron_avg']:.3f}"
+            f"{h_mid} def={fpp_df.loc[h_mid,'gov_bal_pct_gdp']:.2f}% | debt={fpp_df.loc[h_mid,'gov_debt_pct_gdp']:.2f}% | "
+            f"infl={fpp_df.loc[h_mid,'inflation_ro_pct']:.2f}% | EUR/RON={fpp_df.loc[h_mid,'eur_ron_avg']:.3f}"
         )
 
     return {

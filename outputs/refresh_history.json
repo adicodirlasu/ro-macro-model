@@ -1,0 +1,46 @@
+[
+  {
+    "generated_at_utc": "2026-12-06T18:31:46.212780+00:00",
+    "refresh_quarter": "2026Q4",
+    "last_complete_year": 2025,
+    "last_complete_qpm_quarter": "2025Q4",
+    "zero_checks": "126/126",
+    "key_metrics": {
+      "anchor_year": 2025,
+      "h_start": 2026,
+      "h_mid": 2030,
+      "h_end": 2031,
+      "edp_h_mid_gdp_pct": 2.879,
+      "edp_h_mid_infl_pct": 2.25,
+      "edp_h_mid_bal_pct": -1.317,
+      "edp_h_end_debt_pct": 58.449,
+      "baseline_h_mid_bal_pct": -6.899,
+      "baseline_h_end_debt_pct": 74.684,
+      "edp_h_end_p50_debt_pct": 57.839,
+      "baseline_h_end_p50_debt_pct": 75.51
+    }
+  },
+  {
+    "generated_at_utc": "2026-12-06T18:40:41.874723+00:00",
+    "refresh_quarter": "2026Q4",
+    "last_complete_year": 2025,
+    "last_complete_qpm_quarter": "2026Q2",
+    "zero_checks": "126/126",
+    "key_metrics": {
+      "anchor_year": 2025,
+      "h_start": 2026,
+      "h_mid": 2030,
+      "h_end": 2031,
+      "edp_h_mid_gdp_pct": 2.877,
+      "edp_h_mid_infl_pct": 2.25,
+      "edp_h_mid_bal_pct": -1.299,
+      "edp_h_end_debt_pct": 58.347,
+      "baseline_h_mid_gdp_pct": 2.508,
+      "baseline_h_mid_infl_pct": 6.584,
+      "baseline_h_mid_bal_pct": -6.879,
+      "baseline_h_end_debt_pct": 74.586,
+      "edp_h_end_p50_debt_pct": 57.745,
+      "baseline_h_end_p50_debt_pct": 75.411
+    }
+  }
+]
