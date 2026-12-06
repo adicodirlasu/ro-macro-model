@@ -14,14 +14,14 @@
 | SRDSF MC Median 2031 (% GDP) | 75.41% | 57.74% |
 
 ### Revisions vs. Previous Run
-- `baseline_2030_gdp_pp`: `-0.000`
-- `baseline_2030_infl_pp`: `-0.000`
+- `baseline_2030_gdp_pp`: `+0.000`
+- `baseline_2030_infl_pp`: `+0.000`
 - `baseline_2030_bal_pp`: `+0.000`
-- `baseline_2031_debt_pp`: `-0.000`
-- `edp_adjustment_2030_gdp_pp`: `-0.000`
-- `edp_adjustment_2030_infl_pp`: `-0.000`
+- `baseline_2031_debt_pp`: `+0.000`
+- `edp_adjustment_2030_gdp_pp`: `+0.000`
+- `edp_adjustment_2030_infl_pp`: `+0.000`
 - `edp_adjustment_2030_bal_pp`: `+0.000`
-- `edp_adjustment_2031_debt_pp`: `-0.000`
+- `edp_adjustment_2031_debt_pp`: `+0.000`
 
 ### Latest Raw Periods (Eurostat & ECB)
 - `namq_10_gdp`: `2026-Q3`
